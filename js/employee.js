@@ -9,6 +9,12 @@
   const queueAssign = (c) => { if (!c.department) c.department = deptOf(c); return c.department; };
   // Match demo avatar gender to the customer's first name (female: person1/3/5/7, male: person2/4/6/8).
   const FEMALE_NAMES = new Set(['Елена','Наталья','Ольга','Мария','Екатерина','Анна','Татьяна','Ирина','Юлия','Светлана','Дарья','Анастасия','Валерия','Людмила','Полина','Виктория','Ксения','Алиса','София','Надежда','Зоя','Мила','Арина']);
+  function sourceLinks(sources) {
+    return sources
+      .filter(url => typeof url === 'string' && /^https?:\/\//i.test(url))
+      .map((url, index) => `<a class="link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${index ? 'Дополнительная инструкция' : 'Документация SkyNet'}</a>`)
+      .join(' · ');
+  }
   const avatarSrc = (c) => {
     const first = String(c?.name || c?.profile?.fio || '').trim().split(/\s+/)[0];
     const female = FEMALE_NAMES.has(first);
@@ -99,6 +105,7 @@
       <div class="chat-head"><button class="chat-close" id="chatClose" aria-label="Закрыть диалог">×</button><img class="ava chat-person-photo" src="${avatarSrc(c)}" alt=""><span class="nm">${esc(c.name)}</span><span class="sp"></span>
         <button class="status-btn s-${c.status}" id="statusBtn" aria-haspopup="menu">${STATUS[c.status]}</button>
         <button class="chat-call" id="callClient" aria-label="Связаться с клиентом" title="Связаться с клиентом" aria-haspopup="dialog">${PHONE}</button>
+        ${sourceLinks(c.sources || [])}
         <a class="link" href="#" id="openProfile">Открыть профиль</a></div>
       <div class="ai-collapsible" id="aiAccordion"><button class="ai-toggle" id="aiToggle" aria-expanded="false"><span class="ai-label"><span class="ai-badge">AI</span><span>ИИ сводка</span></span><span class="ai-chevron-wrap"><span class="ai-chevron"></span></span></button><div class="ai-expanded hidden" id="aiExpanded"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">Источники и уточнения</a></div></div></div></div><div class="msgs" id="msgs">${body}</div>
       <div class="composer-wrap"><div class="composer">
@@ -199,7 +206,7 @@
     const c = cur();
     if (e.target.closest('#chatClose')) { closeChatDrawer(); }
     else if (e.target === $('#chatOverlay')) { closeChatDrawer(); }
-    else if (e.target.closest('[data-kb]')) { e.preventDefault(); openModal(`<div class="mh"><h3>Источники и уточнения</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Открытые вопросы</span><span class="v">${esc(c.profile.clarify)}</span></div><div class="frow tall"><span class="k">Источники Core</span><span class="v">${esc(c.sources.join(' · ') || 'Источники не указаны')}</span></div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
+    else if (e.target.closest('[data-kb]')) { e.preventDefault(); openModal(`<div class="mh"><h3>Источники и уточнения</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Открытые вопросы</span><span class="v">${esc(c.profile.clarify)}</span></div><div class="frow tall"><span class="k">Источники Core</span><span class="v">${sourceLinks(c.sources || []) || 'Источники не указаны'}</span></div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
     else if (e.target.closest('#statusBtn')) statusMenu(e.target.closest('#statusBtn'), c);
     else if (e.target.closest('#callClient')) contactPop(c);
     else if (e.target.closest('#attach')) toast('Загрузка файлов не поддерживается Core');
