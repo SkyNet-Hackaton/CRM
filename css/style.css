@@ -637,3 +637,10 @@ body{background:var(--page);color:var(--ink);min-width:0}
 .workspace.operator-three-pane .operator-chatlist-pane{height:1100px!important;min-height:1100px!important;max-height:1100px!important;align-self:start!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;}
 .workspace.operator-three-pane #chatList{flex:1 1 auto!important;height:0!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;}
 @media(max-width:700px){.workspace.operator-three-pane .operator-chatlist-pane{height:1100px!important;min-height:1100px!important;max-height:1100px!important}}
+/* Operator chat photos: real portrait thumbnails instead of placeholder blocks */
+.operator-chat-row{display:grid!important;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:10px;align-items:start!important}
+.operator-chat-avatar{grid-column:1;grid-row:1 / span 3;width:38px;height:38px;border-radius:50%;object-fit:cover;display:block;border:1px solid #E5E7EB}
+.operator-chat-row .operator-chat-name,.operator-chat-row .operator-chat-preview,.operator-chat-row .operator-chat-bottom{grid-column:2;min-width:0}
+.operator-chat-row .operator-chat-name{align-self:center}
+.chat-head .chat-person-photo{width:59px;height:59px;border-radius:50%;object-fit:cover;display:block;border:1px solid var(--line2);background:#fff}
+@media(max-width:560px){.operator-chat-avatar{width:34px;height:34px}.operator-chat-row{grid-template-columns:34px minmax(0,1fr);column-gap:8px}}

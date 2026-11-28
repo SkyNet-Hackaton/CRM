@@ -66,14 +66,15 @@
   const SEARCH = (c) => `<svg class="ic" width="17" height="17" viewBox="0 0 17 17" fill="none"><circle cx="7.5" cy="7.5" r="6.75" stroke="${c}" stroke-width="1.5"/><path d="M12.5 12.5l3.5 3.5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
   /* ---------- каркас ---------- */
-  const NAV = [
-    { id: 'grid', cy: 156, tip: 'Дашборд' }, { id: 'bag', cy: 224, tip: 'Заявки', badge: 3 }, { id: 'people', cy: 292, tip: 'Абоненты' },
-    { id: 'folder', cy: 360, tip: 'База знаний' }, { id: 'chat', cy: 428, tip: 'Обращения', active: true }, { id: 'gear', cy: 496, tip: 'Настройки' },
+  const NAV_OPERATOR = [ { id: 'chat', cy: 156, tip: 'Обращения', active: true } ];
+  // Руководителю оставлена только одна основная иконка навигации — обращения (папка).
+  const NAV_MANAGER = [
+    { id: 'chat', cy: 156, tip: 'Обращения', active: true },
   ];
   function init(cfg) {
     const side = $('#sidebar');
     side.innerHTML = `<a class="logo" href="index.html" aria-label="SkyNet"><img src="assets/logo.png" alt="SkyNet"></a>` +
-      NAV.map((n) => `<button class="nav-btn ${n.active ? 'active' : ''}" style="top:${n.cy - 28}px" data-nav="${n.id}" data-tip="${n.tip}" aria-label="${n.tip}">${icon(n.id === 'chat' ? 'chat' : n.id)}${n.badge ? `<span class="badge">${n.badge}</span>` : ''}</button>`).join('') +
+      (cfg.role === 'mgr' ? NAV_MANAGER : NAV_OPERATOR).map((n) => `<button class="nav-btn ${n.active ? 'active' : ''}" style="top:${n.cy - 28}px" data-nav="${n.id}" data-tip="${n.tip}" aria-label="${n.tip}">${icon(n.id === 'chat' && cfg.role === 'mgr' ? 'folder' : n.id)}${n.badge ? `<span class="badge">${n.badge}</span>` : ''}</button>`).join('') +
       `<button class="nav-btn logout" data-nav="logout" data-tip="Выйти" aria-label="Выйти">${icon('logout')}</button>`;
     side.addEventListener('click', (e) => {
       const b = e.target.closest('[data-nav]'); if (!b) return;
