@@ -96,8 +96,12 @@
     };
     $('#ava').onclick = (e) => { const p = openPop(e.currentTarget, `<h5>${cfg.role === 'mgr' ? 'Руководитель · Светлана Громова' : 'Оператор · Анна Климова'}</h5><button data-a="p">Мой профиль</button><button data-a="s">Настройки</button><button data-a="r">Сбросить демо-данные</button><div class="sep"></div><button data-a="o">Выйти</button>`); p.onclick = (ev) => { const b = ev.target.closest('[data-a]'); if (!b) return; closePop(); if (b.dataset.a === 'o') document.querySelector('[data-nav=logout]').click(); else if (b.dataset.a === 'r') { try { Object.keys(localStorage).filter((k) => k.indexOf('skynet.') === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) {} location.reload(); } else toast('Это демо-версия: раздел не реализован'); }; };
 
-    $('#crumbs').innerHTML = `<a href="${cfg.home}" aria-label="Главная">${icon('home')}</a><span>/</span><span>Меню обращений</span>`;
-    $('#crumbs a').addEventListener('click', (e) => { if (cfg.onHome) { e.preventDefault(); cfg.onHome(); } });
+    const crumbs = $('#crumbs');
+    if (crumbs) {
+      crumbs.innerHTML = `<a href="${cfg.home}" aria-label="Главная">${icon('home')}</a><span>/</span><span>Меню обращений</span>`;
+      const crumbLink = $('a', crumbs);
+      if (crumbLink) crumbLink.addEventListener('click', (e) => { if (cfg.onHome) { e.preventDefault(); cfg.onHome(); } });
+    }
   }
 
   function setBell(builder) {

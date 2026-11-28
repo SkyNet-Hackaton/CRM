@@ -155,7 +155,7 @@ button.avatar:hover{filter:brightness(.93)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- модалки ---------- */
-.overlay{position:fixed;left:88px;right:0;top:0;bottom:0;background:rgba(0,0,0,.7);z-index:50;animation:fade .15s}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;animation:fade .15s}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#fff;border-radius:18px;width:420px;max-height:calc(100vh - 40px);overflow:auto;padding:20px 22px 28px;animation:pop .18s ease-out}
 @keyframes pop{from{opacity:0;transform:translate(-50%,-48%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%)}}
@@ -644,3 +644,48 @@ body{background:var(--page);color:var(--ink);min-width:0}
 .operator-chat-row .operator-chat-name{align-self:center}
 .chat-head .chat-person-photo{width:59px;height:59px;border-radius:50%;object-fit:cover;display:block;border:1px solid var(--line2);background:#fff}
 @media(max-width:560px){.operator-chat-avatar{width:34px;height:34px}.operator-chat-row{grid-template-columns:34px minmax(0,1fr);column-gap:8px}}
+/* Requested layout refinements: remove the left rail, retain logo, and fold AI notes */
+.sidebar{display:none!important}
+.main{margin-left:0!important}
+.topbar{padding-left:92px!important;position:relative}
+.topbar::before{content:"";position:absolute;left:14px;top:8px;width:64px;height:44px;background:url('../assets/logo.png') center/contain no-repeat}
+.mgr .thead:empty{display:none!important;height:0!important;border:0!important;margin:0!important}
+.operator-chat-pane .ai-collapsible{flex:none;border-bottom:1px solid var(--line);background:#fff;overflow:hidden}
+.operator-chat-pane .ai-toggle{width:100%;min-height:48px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;color:var(--green-dark);font-weight:600;background:#F7FAF4}
+.operator-chat-pane .ai-toggle:hover{background:#F0F8E8}
+.operator-chat-pane .ai-chevron{font-size:20px;line-height:1;transition:transform .18s ease;color:#567B35}
+.operator-chat-pane .ai-toggle.expanded .ai-chevron{transform:rotate(180deg)}
+.operator-chat-pane .ai-expanded{padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:100%;}
+.operator-chat-pane .ai-expanded.hidden{display:none!important}
+.operator-chat-pane .ai-expanded .summary{height:auto!important;min-height:0!important}
+.operator-chat-pane .ai-expanded .employee-advice,.operator-chat-pane .ai-expanded .ai-insights{margin:0!important}
+.operator-chat-pane .msgs.hidden{display:none!important}
+
+/* Final viewport fit: operator inbox occupies the visible screen without page scrolling */
+body:has(.workspace.operator-three-pane){overflow:hidden!important}
+.workspace.operator-three-pane{height:calc(100vh - 60px)!important;min-height:0!important;max-height:calc(100vh - 60px)!important;margin:0 12px 0!important;align-self:stretch!important}
+.workspace.operator-three-pane .operator-chatlist-pane{height:100%!important;min-height:0!important;max-height:100%!important}
+.workspace.operator-three-pane .operator-chat-pane{height:100%!important;min-height:0!important;max-height:100%!important}
+.workspace.operator-three-pane .operator-chat-pane .chat-inline{height:100%!important;min-height:0!important}
+.workspace.operator-three-pane .operator-chat-pane .msgs#msgs{height:auto!important;min-height:0!important;max-height:none!important;flex:1 1 0!important}
+/* AI fold control: compact badge + crisp chevron button */
+.operator-chat-pane .ai-toggle{min-height:48px!important;padding:10px 16px!important;border-radius:0!important;background:#F7FAF4!important;color:#315D1B!important;font-weight:600!important}
+.operator-chat-pane .ai-toggle .ai-label{display:flex;align-items:center;gap:10px}
+.operator-chat-pane .ai-toggle .ai-badge{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#E4F1D7;color:#47752A;font-size:13px;font-weight:700;letter-spacing:.2px;box-shadow:inset 0 0 0 1px #D5E8C6}
+.operator-chat-pane .ai-toggle .ai-chevron-wrap{width:28px;height:28px;border:1px solid #D7E4CE;border-radius:8px;background:#fff;display:grid;place-items:center;color:#567B35;transition:background .15s,transform .18s}
+.operator-chat-pane .ai-toggle:hover .ai-chevron-wrap{background:#F0F8E8}
+.operator-chat-pane .ai-toggle .ai-chevron{font-size:0!important;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-1px,-1px);transition:transform .18s!important}
+.operator-chat-pane .ai-toggle.expanded .ai-chevron-wrap .ai-chevron{transform:rotate(225deg) translate(-1px,-1px)!important}
+@media(max-width:700px){body:has(.workspace.operator-three-pane){overflow:hidden!important}.workspace.operator-three-pane{height:calc(100vh - 60px)!important;min-height:0!important;max-height:calc(100vh - 60px)!important;margin:0 8px!important}.workspace.operator-three-pane .operator-chatlist-pane,.workspace.operator-three-pane .operator-chat-pane{height:100%!important;min-height:0!important;max-height:100%!important}}
+
+/* Manager header cleanup: remove the empty title row, retain export action with spacing. */
+.manager-export-only{display:flex;justify-content:flex-end;align-items:center;margin:18px 18px 18px;height:auto;min-height:40px}
+
+/* Final polish requested: neutral gray conversation bubbles, aligned manager overview. */
+.msg.in .bubble{background:#E3E5E8!important;color:#20242A!important}
+.dm.client{background:#E3E5E8!important;color:#20242A!important}
+.manager-overview-row{display:flex;align-items:stretch;gap:16px;margin:18px 18px 18px 21px}
+.manager-overview-row .stats{flex:1;min-width:0;margin:0!important}
+.manager-overview-row .manager-export-only{display:flex;align-items:flex-start;justify-content:flex-end;margin:0!important;min-height:0!important;flex:0 0 auto}
+.manager-overview-row #export{height:40px;white-space:nowrap}
+@media(max-width:1000px){.manager-overview-row{flex-wrap:wrap}.manager-overview-row .stats{flex-basis:100%}.manager-overview-row .manager-export-only{margin-left:auto!important}}

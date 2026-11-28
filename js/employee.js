@@ -21,7 +21,27 @@
   $('#sIc2').innerHTML = SEARCH('#9995A9');
 
   const storedConvs = Store.get('convs', null);
-  let convs = (Array.isArray(storedConvs) && storedConvs.length) ? storedConvs : JSON.parse(JSON.stringify(DEMO_CONVS));
+  let convs = (Array.isArray(storedConvs) && storedConvs.length)
+    ? storedConvs.filter(c => c && typeof c === 'object')
+    : JSON.parse(JSON.stringify(DEMO_CONVS));
+
+  // Restore the original Elena Sokolova demo case as the guaranteed first-open conversation.
+  // This deliberately replaces stale saved copies, so old browser data cannot hide or corrupt it.
+  const elenaSeed = DEMO_CONVS.find(c => c && c.name === 'Елена Соколова');
+  if (elenaSeed) {
+    convs = convs.filter(c => c.name !== elenaSeed.name && Number(c.id) !== Number(elenaSeed.id));
+    convs.unshift(JSON.parse(JSON.stringify(elenaSeed)));
+  }
+  convs.forEach((c) => {
+    if (!c.profile || typeof c.profile !== 'object') c.profile = {};
+    if (!Array.isArray(c.msgs)) c.msgs = [];
+    if (!c.name) c.name = c.profile.fio || 'Абонент';
+    if (!c.preview) c.preview = c.profile.topic || 'Обращение';
+    if (!c.status || !STATUS[c.status]) c.status = 'new';
+    if (!c.time) c.time = '12:00';
+    if (!c.profile.topic) c.profile.topic = c.preview || 'Обращение';
+    if (!c.summary) c.summary = `${c.name} обратился по теме «${String(c.profile.topic).toLowerCase()}». Требуется уточнить детали и предложить следующий шаг.`;
+  });
   convs.forEach((c) => {
     const p = c.profile, topic = (p.topic || '').toLowerCase();
     if (!p.secondaryNeed) p.secondaryNeed = topic.includes('оплат') ? 'Уточнить способ оплаты и получить подтверждение зачисления' : topic.includes('подключ') ? 'Подобрать тариф и согласовать дату монтажа' : 'Проверить стабильность линии и исключить проблему Wi-Fi';
@@ -86,8 +106,12 @@
     return result;
   }
   const expandedGroups = new Set();
-  // Initial load: select the first chat in the default (recently sorted) All list.
-  selId = convs.find(c => c.id === 1)?.id || convs.slice().sort((a, b) => (b.time || '').localeCompare(a.time || ''))[0]?.id || null;
+  // Deterministic first view on every page load: All statuses + the original Elena dialog.
+  filter = 'all';
+  queue = 'all';
+  activeStatus = 'all';
+  sortMode = 'recent';
+  selId = elenaSeed ? elenaSeed.id : (convs[0]?.id ?? null);
   Store.set('activeStatus', 'all');
   Store.set('sel', selId);
   // Keep the initial view on 'all' so every status is visible, with one chat selected by default.
@@ -122,13 +146,15 @@
       <div class="chat-head"><button class="chat-close" id="chatClose" aria-label="Закрыть диалог">×</button><img class="ava chat-person-photo" src="${avatarSrc(c)}" alt=""><span class="nm">${esc(c.name)}</span><span class="sp"></span>
         <button class="status-btn s-${c.status}" id="statusBtn" aria-haspopup="menu">${STATUS[c.status]}</button>
         <a class="link" href="#" id="openProfile">Открыть профиль</a></div>
-      <div class="ai-fixed" id="aiFixed"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">База знаний: порядок обработки</a><a href="#" data-kb="docs">Документация: сценарий решения</a></div></div></div><div class="msgs" id="msgs">${body}</div>
+      <div class="ai-collapsible" id="aiAccordion"><button class="ai-toggle" id="aiToggle" aria-expanded="false"><span class="ai-label"><span class="ai-badge">AI</span><span>ИИ сводка</span></span><span class="ai-chevron-wrap"><span class="ai-chevron"></span></span></button><div class="ai-expanded hidden" id="aiExpanded"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">База знаний: порядок обработки</a><a href="#" data-kb="docs">Документация: сценарий решения</a></div></div></div></div><div class="msgs" id="msgs">${body}</div>
       <div class="composer-wrap"><div class="composer">
         <button class="sq" id="attach" aria-label="Прикрепить файл">${icon('plus')}</button>
         <input id="msgIn" placeholder="Введите сообщение…" autocomplete="off">
         <button class="emoji-btn" id="emoBtn" aria-label="Эмодзи">${icon('smile')}</button>
         <button class="send" id="sendBtn">Отправить ${icon('send')}</button></div></div>
       <input type="file" id="file" class="hidden">`;
+    const aiToggle = $('#aiToggle'), aiExpanded = $('#aiExpanded'), msgsEl = $('#msgs');
+    aiToggle.onclick = () => { const open = aiExpanded.classList.toggle('hidden') === false; aiToggle.setAttribute('aria-expanded', String(open)); aiToggle.classList.toggle('expanded', open); msgsEl.classList.toggle('hidden', open); };
     const ms = $('#msgs'); if (scroll) ms.scrollTop = ms.scrollHeight;
     const inp = $('#msgIn'), btn = $('#sendBtn');
     const sync = () => { btn.disabled = !inp.value.trim(); }; sync();
@@ -233,7 +259,10 @@
       tall.map(([k, v]) => `<div class="frow tall"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join(''), 'prof');
   }
 
-  $('#newCase').onclick = () => {
+  // The old page header (which contained #newCase) was intentionally removed.
+  // Keep the creation flow wired when that control exists, without aborting page startup when it does not.
+  const newCaseButton = $('#newCase');
+  if (newCaseButton) newCaseButton.onclick = () => {
     const m = openModal(`<div class="mh"><h3>Новое обращение</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div>
       <label class="field" id="f1"><span>ФИО клиента</span><input id="nn" placeholder="Иванов Иван Иванович"></label>
       <label class="field"><span>Телефон</span><input id="np" placeholder="+7 (900) 000-00-00"></label>
