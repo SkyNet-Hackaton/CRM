@@ -65,6 +65,7 @@
   const CHECK = '<svg class="ic" width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1.5 4.5l3 3 6-6.2" stroke="#1C1D22" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SEARCH = (c) => `<svg class="ic" width="17" height="17" viewBox="0 0 17 17" fill="none"><circle cx="7.5" cy="7.5" r="6.75" stroke="${c}" stroke-width="1.5"/><path d="M12.5 12.5l3.5 3.5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   const USER = '<svg class="ic" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="6.3" r="3.1" stroke="#4C6B33" stroke-width="1.5"/><path d="M3.4 15.3c0-2.9 2.5-4.6 5.6-4.6s5.6 1.7 5.6 4.6" stroke="#4C6B33" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const PHONE = '<svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ---------- каркас ---------- */
   const NAV_OPERATOR = [ { id: 'chat', cy: 156, tip: 'Обращения', active: true } ];
@@ -113,5 +114,5 @@
     return refresh;
   }
 
-  window.App = { $, esc, Store, toast, openPop, closePop, openModal, closeModal, init, setBell, X, CHECK, SEARCH };
+  window.App = { $, esc, Store, toast, openPop, closePop, openModal, closeModal, init, setBell, X, CHECK, SEARCH, PHONE };
 })();

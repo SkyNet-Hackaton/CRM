@@ -1,6 +1,6 @@
 /* Рабочее место оператора */
 (async function () {
-  const { $, esc, Store, toast, openPop, closePop, openModal, closeModal, X, CHECK, SEARCH } = App;
+  const { $, esc, Store, toast, openPop, closePop, openModal, closeModal, X, CHECK, SEARCH, PHONE } = App;
   const BASE = { total: 71, new: 6, work: 15 };
   const GROUP = { new: ['new', 'waiting'], work: ['work', 'callback', 'pending'] };
   const EMOJI = ['🙂', '👍', '🙏', '😊', '✅', '📞', '⏳', '🔧', '📶', '💳', '📍', '👌'];
@@ -98,6 +98,7 @@
     $('#chat').innerHTML = `
       <div class="chat-head"><button class="chat-close" id="chatClose" aria-label="Закрыть диалог">×</button><img class="ava chat-person-photo" src="${avatarSrc(c)}" alt=""><span class="nm">${esc(c.name)}</span><span class="sp"></span>
         <button class="status-btn s-${c.status}" id="statusBtn" aria-haspopup="menu">${STATUS[c.status]}</button>
+        <button class="chat-call" id="callClient" aria-label="Связаться с клиентом" title="Связаться с клиентом" aria-haspopup="dialog">${PHONE}</button>
         <a class="link" href="#" id="openProfile">Открыть профиль</a></div>
       <div class="ai-collapsible" id="aiAccordion"><button class="ai-toggle" id="aiToggle" aria-expanded="false"><span class="ai-label"><span class="ai-badge">AI</span><span>ИИ сводка</span></span><span class="ai-chevron-wrap"><span class="ai-chevron"></span></span></button><div class="ai-expanded hidden" id="aiExpanded"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">Источники и уточнения</a></div></div></div></div><div class="msgs" id="msgs">${body}</div>
       <div class="composer-wrap"><div class="composer">
@@ -200,6 +201,7 @@
     else if (e.target === $('#chatOverlay')) { closeChatDrawer(); }
     else if (e.target.closest('[data-kb]')) { e.preventDefault(); openModal(`<div class="mh"><h3>Источники и уточнения</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Открытые вопросы</span><span class="v">${esc(c.profile.clarify)}</span></div><div class="frow tall"><span class="k">Источники Core</span><span class="v">${esc(c.sources.join(' · ') || 'Источники не указаны')}</span></div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
     else if (e.target.closest('#statusBtn')) statusMenu(e.target.closest('#statusBtn'), c);
+    else if (e.target.closest('#callClient')) contactPop(c);
     else if (e.target.closest('#attach')) toast('Загрузка файлов не поддерживается Core');
     else if (e.target.closest('#emoBtn')) {
       const p = openPop($('#emoBtn'), EMOJI.map((x) => `<button type="button">${x}</button>`).join(''), { cls: 'emoji' });
@@ -245,6 +247,25 @@
       <label class="field"><span>Комментарий</span><textarea rows="3" id="rc" placeholder="Что было сделано"></textarea></label>
       <div class="actions"><button class="btn sec" data-close>Отмена</button><button class="btn ${ok ? 'grn' : 'red'}" id="rOk">${ok ? 'Завершить' : 'Зафиксировать'}</button></div>`);
     $('#rOk', m).onclick = async () => { const r = $('#rs', m).value, cm = $('#rc', m).value.trim(); if (await mutate(() => api.status(c.id, s, 'Результат: ' + r + (cm ? ' · ' + cm : '')), 'Результат сохранён')) closeModal(); };
+  }
+
+  function contactPop(c) {
+    const raw = c.profile.phone;
+    const phone = raw && raw !== '—' ? String(raw) : '';
+    const anchor = $('#callClient');
+    if (!anchor) return;
+    if (!phone) {
+      const p = openPop(anchor, `<h5>Связаться с клиентом</h5><div class="pc-name">${esc(c.name)}</div><div class="pc-note">Телефон не указан: клиент не идентифицирован, номер не передан из телефонии.</div><button data-prof>Открыть профиль</button>`, { cls: 'contact' });
+      p.onclick = (ev) => { if (ev.target.closest('[data-prof]')) { closePop(); profile(c); } };
+      return;
+    }
+    const digits = phone.replace(/[^\d+]/g, '');
+    const p = openPop(anchor, `<h5>Связаться с клиентом</h5><div class="pc-name">${esc(c.name)}</div><div class="pc-phone">${esc(phone)}</div><div class="pc-actions"><a class="pc-call" href="tel:${esc(digits)}">Позвонить</a><button data-copy>Скопировать</button></div>`, { cls: 'contact' });
+    p.onclick = async (ev) => {
+      if (!ev.target.closest('[data-copy]')) return;
+      try { await navigator.clipboard.writeText(phone); toast('Номер скопирован'); } catch (e) { toast('Не удалось скопировать номер'); }
+      closePop();
+    };
   }
 
   function profile(c) {
