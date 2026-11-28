@@ -185,7 +185,10 @@ button.avatar:hover{filter:brightness(.93)}
 .mgr .pagehead{margin:23px 20px 20px 21px}
 .stats{display:grid;grid-template-columns:646px 646px;gap:19px;margin:0 20px 0 21px}
 .stat{height:145px;background:#000;border-radius:12px;position:relative;color:#fff;padding:0 16px}
-.stat .sa{position:absolute;left:15px;top:11px;width:36px;height:36px;border-radius:8px;background:var(--green-soft)}
+.stat .sa{position:absolute;left:15px;top:11px;width:36px;height:36px;border-radius:8px;background:var(--green-soft);display:grid;place-items:center}
+.stat .sa .ic{width:19px;height:19px}
+.stat .sa .ic path{stroke:#5F7F3D}
+.stat .sa-label{position:absolute;left:62px;top:20px;font-size:13px;font-weight:500;color:#7B8491;letter-spacing:.1px}
 .stat .per{position:absolute;right:19px;top:20px}
 .per-btn{display:flex;align-items:center;gap:12px;font-size:12px;color:#BEC0CA;height:18px;transition:color .15s}
 .per-btn:hover{color:#fff}

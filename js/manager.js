@@ -52,11 +52,11 @@
     const a = periodStats(per[0]), b = periodStats(per[1]);
     const pb = (i) => `<div class="per"><button class="per-btn" data-per="${i}" aria-haspopup="menu">${per[i]}${icon('chev').replace(/width="\d+" height="\d+"/, 'width="9" height="5"')}</button></div>`;
     $('#stats').innerHTML = `
-      <div class="stat"><span class="sa"></span>${pb(0)}<div class="cols">
+      <div class="stat"><span class="sa">${icon('grid')}</span><span class="sa-label">Общая сводка</span>${pb(0)}<div class="cols">
         <div><div class="lb">Всего обращений</div><div class="vl">${nf(a.t)}</div></div>
         <div><div class="lb">Успешно завершено</div><div class="vl">${nf(a.ok)} <small class="up">${a.u}</small></div></div>
         <div><div class="lb">Неуспешно завершено</div><div class="vl">${nf(a.bad)} <small class="down">${a.dn}</small></div></div></div></div>
-      <div class="stat"><span class="sa"></span>${pb(1)}<div class="cols">
+      <div class="stat"><span class="sa">${icon('people')}</span><span class="sa-label">По подразделениям</span>${pb(1)}<div class="cols">
         <div><div class="lb">Техподдержка</div><div class="vl">${nf(b.d[0])}</div></div>
         <div><div class="lb">Оплата</div><div class="vl">${nf(b.d[1])}</div></div>
         <div><div class="lb">Подключения</div><div class="vl">${nf(b.d[2])}</div></div><div><div class="lb">Коммерческий отдел</div><div class="vl">${nf(b.d[3])}</div></div><div><div class="lb">Общая очередь</div><div class="vl">${nf(b.d[4])}</div></div></div></div>`;
