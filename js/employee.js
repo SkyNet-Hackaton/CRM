@@ -104,6 +104,8 @@
         <button class="emoji-btn" id="emoBtn" aria-label="Эмодзи">${icon('smile')}</button>
         <button class="send" id="sendBtn">Записать ${icon('send')}</button></div></div>
       <input type="file" id="file" class="hidden">`;
+    const aiToggle = $('#aiToggle'), aiExpanded = $('#aiExpanded'), msgsEl = $('#msgs');
+    aiToggle.onclick = () => { const open = aiExpanded.classList.toggle('hidden') === false; aiToggle.setAttribute('aria-expanded', String(open)); aiToggle.classList.toggle('expanded', open); msgsEl.classList.toggle('hidden', open); };
     const ms = $('#msgs'); if (scroll) ms.scrollTop = ms.scrollHeight;
     const inp = $('#msgIn'), btn = $('#sendBtn');
     const sync = () => { btn.disabled = writing || !inp.value.trim() || !['waiting','work'].includes(c.status); }; sync();
