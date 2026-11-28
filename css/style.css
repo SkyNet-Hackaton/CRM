@@ -647,6 +647,21 @@ body{background:var(--page);color:var(--ink);min-width:0}
 .operator-chat-row .operator-chat-name{align-self:center}
 .chat-head .chat-person-photo{width:59px;height:59px;border-radius:50%;object-fit:cover;display:block;border:1px solid var(--line2);background:#fff}
 @media(max-width:560px){.operator-chat-avatar{width:34px;height:34px}.operator-chat-row{grid-template-columns:34px minmax(0,1fr);column-gap:8px}}
+
+/* 2026-11-28: operator department filter with real Core counters */
+.workspace.operator-three-pane .operator-departments .operator-group-label{padding:14px 14px 6px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8A9099;background:#fff}
+.workspace.operator-three-pane .operator-departments .dept-queue-row .group-count{display:inline-flex!important;min-width:22px;justify-content:center;margin-left:auto;background:#EEF0F2;color:#5F6873;border-radius:16px;padding:3px 8px;font-size:12px}
+
+/* 2026-11-28: fit the operator workspace into a 1440x1024 demo screen (composer stays visible) */
+@media(min-width:981px){
+  .workspace.operator-three-pane{height:calc(100vh - 200px)!important;min-height:620px!important;max-height:none!important;overflow:hidden!important;align-items:stretch!important}
+  .workspace.operator-three-pane .operator-chatlist-pane{height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important}
+  .workspace.operator-three-pane .operator-chat-pane{height:auto!important;min-height:0!important;overflow:hidden!important}
+  .workspace.operator-three-pane .operator-chat-pane .chat-inline{height:100%!important;min-height:0!important;overflow:hidden!important}
+  .workspace.operator-three-pane .operator-chat-pane .ai-fixed{max-height:55%!important;height:auto!important;overflow:auto!important;flex:0 0 auto!important}
+  .workspace.operator-three-pane .operator-chat-pane .msgs#msgs{height:auto!important;min-height:100px!important;flex:1 1 0!important;overflow-y:auto!important}
+  .workspace.operator-three-pane .operator-chat-pane .composer-wrap{min-height:0!important}
+}
 /* Requested layout refinements: remove the left rail, retain logo, and fold AI notes */
 .sidebar{display:none!important}
 .main{margin-left:0!important}
