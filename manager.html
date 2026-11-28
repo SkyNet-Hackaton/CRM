@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkyNet CRM — контроль качества</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main mgr">
+  <header class="topbar" id="top"></header>
+  <nav class="crumbs" id="crumbs"></nav>
+  <div class="pagehead"><h2>Обзор обращений</h2><button class="btn-dark" id="export" style="padding:0 21px">Экспорт отчёта</button></div>
+  <div class="stats" id="stats"></div>
+  <section class="tcard" aria-label="Обращения о контроле">
+    <div class="tb"><h3>Обращения о контроле</h3>
+      <div class="tools">
+        <label class="tsearch"><span id="sIc"></span><input id="q" type="search" placeholder="Поиск" autocomplete="off"></label>
+        <button class="tbtn" id="bFilter"><span id="icF"></span>Фильтр</button>
+        <button class="tbtn" id="bPeriod"><span id="icC"></span>Период</button>
+        <button class="tbtn act" id="bAct">Действия <span id="icD"></span></button>
+      </div></div>
+    <div class="grid thead" id="thead"></div>
+    <div class="tbody" id="tbody"></div>
+    <div class="tfoot" id="tfoot"></div>
+  </section>
+</div>
+<script src="assets/icons.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/manager.js"></script>
+</body>
+</html>

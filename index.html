@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkyNet CRM — рабочее место оператора</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside class="sidebar" id="sidebar"></aside>
+<div class="main">
+  <header class="topbar" id="top"></header>
+  <nav class="crumbs" id="crumbs"></nav>
+  <div class="pagehead"><h2>Список обращений</h2><button class="btn-dark" id="newCase">Новое обращение</button></div>
+  <div class="workspace">
+    <section class="contacts" aria-label="Контакты">
+      <div class="head">
+        <div class="ttl"><span>Контакты</span><span id="total">71</span></div>
+        <div class="chips" id="chips"></div>
+        <label class="search"><span id="sIc"></span><input id="q" type="search" placeholder="Поиск" autocomplete="off"></label>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+    <section class="chat" id="chat" aria-label="Диалог"></section>
+  </div>
+</div>
+<script src="assets/icons.js"></script>
+<script src="js/common.js"></script>
+<script src="js/data.js"></script>
+<script src="js/employee.js"></script>
+</body>
+</html>

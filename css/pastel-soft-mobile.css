@@ -1,0 +1,104 @@
+/* SkyNet CRM: мягкая пастельная тема + мобильная адаптация */
+:root{
+  --green:#89B95D; --green-soft:#DCECCF; --green-pale:#EAF4DF; --green-bg:#EEF6E8; --green-dark:#426D25;
+  --ink:#111827; --text:#374151; --muted:#6B7280; --line:#E5E7EB; --line2:#F3F4F6;
+  --page:#F5F6F8; --soft:#F9FAFB; --soft2:#F9FAFB; --red:#B96A6A;
+  --brand-hover:#78A94B; --brand-active:#66933E; --brand-foreground:#111827;
+}
+body{background:var(--page);color:var(--ink);min-width:0}
+.sidebar{background:#fff;border-right:1px solid var(--line)}
+.nav-btn.active,.nav-btn.active:hover{background:var(--green-pale)}
+.nav-btn.active svg path,.nav-btn.active svg circle,.nav-btn.active svg line,.nav-btn.active svg polyline{stroke:var(--green-dark)}
+.topbar,.crumbs{background:#fff;color:var(--ink)}
+.topbar h1{color:var(--ink)}
+.crumbs{color:var(--text)}.crumbs::before{background:var(--line)}
+.bell:hover{background:var(--soft)}.bell .dot{border-color:#fff}
+.btn-dark{background:#C6DFAE;color:var(--ink)}.btn-dark:hover{background:#B6D59A}
+.contacts{background:#fff;border:1px solid var(--line)}
+.contacts .ttl{color:var(--ink)}
+.chip{border-color:var(--line);color:var(--text);background:#fff}
+.chip:hover{border-color:#B9D7A2;background:#F8FBF5;color:var(--ink)}
+.chip.on,.chip.on:hover{background:#EAF4DF;color:var(--green-dark);border-color:#C7DDB2}
+.search{border-color:var(--line);background:#fff}.search:hover,.search:focus-within{border-color:#B8D69A}
+.search input{color:var(--ink)}.search input::placeholder{color:var(--muted)}
+.list{scrollbar-color:#D1D5DB #fff}
+.row{color:var(--text);border-bottom-color:var(--line)}.row:hover{background:#FAFBFC}
+.row.sel,.row.sel:hover{background:#EEF6E8;color:var(--ink)}
+.row .nm,.row .pv{color:var(--text)}.row .ava{background:#E4EED9;border-color:var(--line)}.row .ava i{background:#fff}
+.row.sel .ava i{background:#EEF6E8}.row .ava i b{background:#C5DEA9}.row .ava i.on b{background:#89B95D}
+.cnt{background:#DCECCF;color:#31591B}
+.chat{border:1px solid var(--line)}
+.summary{background:#EEF6E8;color:#426D25}
+.employee-advice{background:#FAFBFC;border:1px solid var(--line)}
+.stat{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.stat .lb{color:#7B8491}.stat .vl,.stat .vl small{color:var(--ink)}
+.per-btn{color:var(--text)}.per-btn:hover{color:var(--ink)}.per-btn svg path{stroke:var(--text)}
+.trow:hover{background:#FAFBFC}.trow.sel,.trow.sel:hover{background:#EEF6E8}
+/* Calm semantic badges */
+.p.y{background:#FFF3D9;color:#8A5A14}.p.b{background:#EAF2FF;color:#315EAB}
+.p.r{background:#FCE8E8;color:#A64747}.p.g{background:#E5F3E4;color:#3F7343}.p.o{background:#F1F3F5;color:#53606B}
+.dm.client{background:#EAF2FF;color:#315EAB}.dm.ai{background:#EEF6E8;color:#426D25}.dm.employee{background:#F7F8FA;color:var(--ink);border:1px solid var(--line)}
+.btn.grn,.btn.pri{background:#C6DFAE;color:#24351B}.btn.grn:hover,.btn.pri:hover{background:#B6D59A}
+.frow,.field input,.field select,.field textarea{background:#FAFBFC;border:1px solid var(--line)}
+.frow .k,.field span{color:var(--muted)}
+.queue-chip{border-color:#DDE3DA;background:#fff;color:#465243;border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap}
+.queue-chip:hover{background:#F6FAF2;border-color:#C7DDB2}
+.queue-chip.on{background:#EAF4DF;color:#426D25;border-color:#C7DDB2}
+/* keep layouts fluid */
+@media(max-width:1100px){
+  body{min-width:0;overflow-x:hidden}
+  .main{margin-left:72px}
+  .sidebar{width:72px}
+  .workspace{grid-template-columns:minmax(280px,38%) minmax(0,1fr);gap:14px;margin:0 12px 28px;height:auto;min-height:calc(100vh - 150px)}
+  .contacts{min-height:540px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 12px}
+  .stat{width:auto;min-width:0}
+}
+@media(max-width:720px){
+  .main{margin-left:60px}
+  .sidebar{width:60px}
+  .sidebar .logo{left:8px;width:44px;height:auto}.sidebar .logo img{width:44px;height:auto}
+  .nav-btn{left:5px;width:50px;height:50px}
+  .topbar{padding:0 10px;height:56px}.topbar h1{font-size:17px}
+  .crumbs{padding-left:12px;font-size:11px;gap:7px;overflow:hidden;white-space:nowrap}
+  .pagehead{margin:14px 12px 14px;height:auto;gap:10px;align-items:flex-start}.pagehead h2{font-size:16px}
+  .btn-dark{height:34px;padding:0 11px;font-size:13px;white-space:nowrap}
+  .workspace{display:flex;flex-direction:column;height:auto;min-height:0;margin:0 10px 22px;gap:12px}
+  .contacts{min-height:460px;max-height:65vh}.contacts .head{padding:14px 12px 0}
+  .contacts .ttl{font-size:17px}.chips{width:100%;gap:6px;margin-top:12px}
+  .chips .chip:nth-child(1),.chips .chip:nth-child(2),.chips .chip:nth-child(3){width:auto;flex:1;margin-left:0}
+  .chip{height:39px;padding:0 9px;font-size:13px;gap:5px}
+  .search{width:100%;height:40px;margin-top:12px;padding:0 12px;gap:10px}.search input{font-size:14px}
+  .list{margin-top:12px}.row{padding:10px 12px;height:68px;gap:12px}.row .nm{font-size:14px}.row .pv{font-size:12px}.row .tm{font-size:11px}
+  .chat{min-height:580px}.chat-head{height:auto;min-height:72px;padding:10px 12px}.chat-head .ava{width:44px;height:44px}.chat-head .nm{font-size:14px;margin-left:10px}
+  .msgs{padding:10px 12px}.summary{height:auto;min-height:76px;padding:12px 14px}.summary h4{font-size:15px}.summary p{font-size:14px;line-height:1.5}
+  .bubble{font-size:14px;line-height:21px;padding:12px 13px;max-width:100%}
+  .employee-advice,.ai-insights{padding:12px;overflow-wrap:anywhere}
+  .dept-queues{overflow-x:auto;flex-wrap:nowrap}.queue-chip{flex:0 0 auto}
+  .stats{grid-template-columns:1fr;margin:0 10px;gap:10px}.stat{height:138px}.stat .cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat .lb{font-size:12px;line-height:16px;height:auto;min-height:24px}.stat .vl{font-size:18px}
+  .manager-table-wrap,.table-wrap,.tlist{max-width:100%;overflow-x:auto}
+  table{min-width:650px}
+}
+@media(max-width:400px){
+  .main{margin-left:54px}.sidebar{width:54px}.nav-btn{left:2px;width:48px}
+  .topbar h1{font-size:15px}.pagehead{flex-direction:column}
+  .stats .cols{grid-template-columns:1fr 1fr}
+}
+
+/* Final soft-gray refinement: no harsh black surfaces, consistent summary alignment */
+:root{--msg-gray:#E9EBEF;--msg-gray-border:#D9DDE3;--panel-gray:#F1F3F6;--active-gray:#E7E9ED;--dark-text:#343942}
+.msg.in .bubble{background:var(--msg-gray)!important;color:var(--dark-text)!important;border:1px solid var(--msg-gray-border)}
+.msg.ai .bubble{background:#E8F0E5!important;color:#425B3A!important;border-color:#D4E2CC!important}
+.nav-btn.active,.nav-btn.active:hover{background:var(--active-gray)!important}
+.chip.on,.chip.on:hover{background:#E5E8EC!important;color:#39414B!important;border-color:#D4D8DE!important}
+.queue-chip.on{background:#E5E8EC!important;color:#39414B!important;border-color:#D4D8DE!important}
+.btn.pri,.btn.grn,.btn-dark{background:#E5E8EC!important;color:#39414B!important;border-color:#D4D8DE!important}
+.btn.pri:hover,.btn.grn:hover,.btn-dark:hover{background:#DDE1E6!important}
+.summary{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;height:auto!important;min-height:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important;padding:16px 18px!important;overflow-wrap:anywhere!important;white-space:normal!important}
+.summary h4{width:100%!important;margin:0!important;padding:0!important;line-height:1.4!important;font-size:15px!important;box-sizing:border-box!important}
+.summary p{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;line-height:1.5!important;font-size:14px!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;word-break:normal!important;white-space:normal!important}
+.msgs>*{min-width:0;max-width:100%;box-sizing:border-box}
+.ai-insights,.employee-advice{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+.ins-row{min-width:0;box-sizing:border-box}.ins-row b,.ins-row span{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+@media(max-width:720px){.summary{padding:14px!important}.summary h4{font-size:15px!important}.summary p{font-size:14px!important}.msg.in .bubble,.msg.ai .bubble{max-width:88%!important}}
