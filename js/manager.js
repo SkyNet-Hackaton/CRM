@@ -1,5 +1,5 @@
 /* Рабочее место руководителя: контроль качества */
-(function () {
+(async function () {
   const { $, esc, Store, toast, openPop, closePop, openModal, closeModal, X, CHECK, SEARCH } = App;
   App.init({ title: 'Контроль качества', role: 'mgr', home: 'manager.html', onHome: () => { reset(); toast('Фильтры сброшены'); } });
   $('#sIc').innerHTML = SEARCH('#130F26').replace('width="17" height="17"', 'width="15" height="15"');
@@ -7,36 +7,49 @@
   $('#icD').innerHTML = icon('chev').replace('class="ic', 'style="width:8px;height:4px" class="ic').replace(/width="\d+" height="\d+"/, 'width="9" height="5"');
 
   /* ---------- данные ---------- */
-  const OWN = { 'Техподдержка': 'Анна Климова', 'Подключения': 'Максим Орлов', 'Подключение': 'Максим Орлов', 'Оплата': 'Артемий Иванов', 'Коммерческий отдел': 'Ирина Павлова', 'Общая очередь': 'Дежурный оператор' };
-  const ROWS = (function () {
-    let s = 20261128; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const pick = (a) => a[Math.floor(rnd() * a.length)];
-    const fn = ['Алексей', 'Ольга', 'Сергей', 'Наталья', 'Павел', 'Татьяна', 'Николай', 'Юлия', 'Андрей', 'Анастасия', 'Роман', 'Виктория', 'Евгений', 'Светлана', 'Михаил', 'Ирина'];
-    const ln = ['Иванов', 'Смирнова', 'Кузнецов', 'Попова', 'Васильев', 'Новикова', 'Фёдоров', 'Морозова', 'Волков', 'Алексеева', 'Лебедев', 'Семёнова', 'Егоров', 'Павлова', 'Козлов', 'Степанова'];
-    const iss = ['Не работает интернет', 'Нестабильное соединение', 'Не подключить роутер', 'Изменение тарифа', 'Отключение интернета', 'Вопрос по оплате', 'Подключение интернета', 'Низкая скорость'];
-    const dep = ['Техподдержка', 'Техподдержка', 'Техподдержка', 'Подключения', 'Оплата', 'Коммерческий отдел', 'Общая очередь'];
-    const out = MGR_HEAD.map((r, i) => ({ id: i + 1, name: r[0], issue: r[1], dept: r[2], date: r[3], owner: r[4], status: r[5], control: r[6] }));
-    for (let i = out.length; i < 200; i++) {
-      const d = pick(dep), day = 10 - Math.floor((i - 10) / 21), st = pick(['Успешно завершено', 'Успешно завершено', 'Успешно завершено', 'Неуспешно завершено', 'В работе', 'Ожидает звонка', 'Ожидает решения']);
-      const bad = st === 'Ожидает звонка' || st === 'Ожидает решения' || st === 'Неуспешно завершено' ? rnd() < 0.85 : rnd() < 0.06;
-      out.push({ id: i + 1, name: pick(fn) + ' ' + pick(ln), issue: pick(iss), dept: d, date: '0' + Math.max(day, 1) + '.11.2026'.replace(/^0(\d\d)/, '$1'), owner: OWN[d], status: st, control: bad ? 'Проблема' : 'Норма' });
-    }
-    out.forEach((r) => { const p = r.date.split('.'); r.date = (p[0].length < 2 ? '0' + p[0] : p[0].slice(-2)) + '.11.2026'; if (r.dept === 'Подключение') r.dept = 'Подключения'; if (r.status === 'Завершено') r.status = 'Успешно завершено'; if (r.status === 'Завершено успешно') r.status = 'Успешно завершено'; if (r.status === 'Завершено неуспешно') r.status = 'Неуспешно завершено'; });
-    return out;
-  })();
+  const api = window.CoreAPI;
+  let ROWS = [], rules = [], snapshot = '', busy = false, stats = null;
+  const badge = document.createElement('span');
+  badge.style.cssText = 'font-size:12px;margin-left:12px;color:#666';
+  document.querySelector('#top h1').append(badge);
+  const label = t => badge.textContent = ' · '+t;
+  const rowOf = r => {
+    const c=api.toConversation(r);
+    return {id:r.id,name:c.name,issue:r.summary||c.preview,dept:c.department,date:new Date(r.created_at).toLocaleDateString('ru-RU'),created:r.created_at,owner:'Не назначен',status:STATUS[c.status],control:r.status==='failed'||(r.reviews||[]).length?'Проблема':'Не проверено',raw:r};
+  };
+  async function refresh(force=false) {
+    if(busy){if(!force)return;while(busy)await new Promise(resolve=>setTimeout(resolve,50));}
+    busy=true;
+    try {
+      const [rows, rr, ss] = await Promise.all([api.requests(),api.rules(),api.stats()]);
+      const next=JSON.stringify([rows,rr,ss]);
+      label('Core API подключён');
+      if(next===snapshot&&!force)return;
+      snapshot=next;ROWS=rows.map(rowOf);rules=rr;stats=ss;
+      st.sel=new Set([...st.sel].filter(id=>ROWS.some(r=>r.id===id)));
+      const pos=$('.kanban-board')?.scrollLeft||0;
+      renderStats();render();if($('.kanban-board'))$('.kanban-board').scrollLeft=pos;refreshBell();
+    } catch(e){label('Core API недоступен');if(force)toast(e.message);}
+    finally{busy=false;}
+  }
   const PCLS = { 'Ожидает решения': 'y', 'В работе': 'b', 'Ожидает звонка': 'r', 'Успешно завершено': 'g', 'Неуспешно завершено': 'r', 'Завершено': 'g', 'Проблема': 'r', 'Норма': 'g' };
 
   /* ---------- статистика ---------- */
-  const PERIODS = {
-    'Весь период': { t: 1250, ok: 1180, bad: 70, d: [620, 380, 250, 120, 60], u: '+85%', dn: '-10%' },
-    'Месяц': { t: 412, ok: 386, bad: 26, d: [205, 124, 83, 40, 20], u: '+88%', dn: '-8%' },
-    'Неделя': { t: 105, ok: 98, bad: 7, d: [52, 31, 22, 10, 5], u: '+87%', dn: '-12%' },
-    'Сегодня': { t: 18, ok: 15, bad: 3, d: [9, 5, 4, 2, 1], u: '+90%', dn: '-5%' },
-  };
+  const PERIODS = {'Весь период':0,'Месяц':30,'Неделя':7,'Сегодня':1};
+  const departments=['Техподдержка','Оплата','Подключения','Коммерческий отдел','Общая очередь'];
+  function dateMatches(r,key){
+    const d=new Date(r.created),start=new Date();start.setHours(0,0,0,0);
+    const days=PERIODS[key];if(!days)return true;start.setDate(start.getDate()-days+1);return d>=start&&d<=new Date();
+  }
+  function periodStats(key){
+    const rows=ROWS.filter(r=>dateMatches(r,key));
+    if(key==='Весь период'&&stats)return {t:stats.total,ok:stats.successful,bad:stats.unsuccessful,d:['support','billing','sales','business','general'].map(k=>stats.by_department[k]||0),u:'',dn:''};
+    return {t:rows.length,ok:rows.filter(r=>r.raw.status==='resolved').length,bad:rows.filter(r=>r.raw.status==='failed').length,d:departments.map(d=>rows.filter(r=>r.dept===d).length),u:'',dn:''};
+  }
   const per = ['Весь период', 'Весь период'];
   const nf = (n) => n.toLocaleString('en-US');
   function renderStats() {
-    const a = PERIODS[per[0]], b = PERIODS[per[1]];
+    const a = periodStats(per[0]), b = periodStats(per[1]);
     const pb = (i) => `<div class="per"><button class="per-btn" data-per="${i}" aria-haspopup="menu">${per[i]}${icon('chev').replace(/width="\d+" height="\d+"/, 'width="9" height="5"')}</button></div>`;
     $('#stats').innerHTML = `
       <div class="stat"><span class="sa"></span>${pb(0)}<div class="cols">
@@ -55,14 +68,12 @@
   });
 
   /* ---------- таблица ---------- */
-  const st = { q: '', sort: null, dir: 1, page: 1, per: 10, sel: new Set([1, 5, 6]), f: { status: new Set(), dept: new Set(), control: new Set() }, period: 'all' };
-  const PER_OPTS = { all: 'Весь период', d11: '11.11.2026', d1011: '10.11–11.11', w1: '01.11–07.11' };
-  const dnum = (s) => +s.slice(0, 2);
-  const inPeriod = (r) => { const d = dnum(r.date); return st.period === 'all' || (st.period === 'd11' && d === 11) || (st.period === 'd1011' && d >= 10) || (st.period === 'w1' && d <= 7); };
+  const st = { q: '', sort: null, dir: 1, page: 1, per: 10, sel: new Set(), f: { status: new Set(), dept: new Set(), control: new Set() }, period: 'all' };
+  const PER_OPTS = {all:'Весь период',today:'Сегодня',week:'Неделя',month:'Месяц'};
+  const dnum = s => {const [d,m,y]=s.split('.').map(Number);return Date.UTC(y,m-1,d);};
+  const inPeriod = r => dateMatches(r,PER_OPTS[st.period]);
   const COLS = [['name', 'Абонент'], ['issue', 'Обращение'], ['dept', 'Подразделение'], ['date', 'Дата'], ['owner', 'Ответственный'], ['status', 'Статус'], ['control', 'Контроль']];
-  const flags = () => Store.get('flags', {});
-
-  function ctrl(r) { return flags()[r.id] ? 'Проблема' : r.control; }
+  function ctrl(r) { return r.control; }
   function filtered() {
     const q = st.q.trim().toLowerCase(); let v = ROWS.filter((r) => {
       if (q && !(r.name + ' ' + r.issue + ' ' + r.dept + ' ' + r.owner).toLowerCase().includes(q)) return false;
@@ -86,14 +97,20 @@
   const STATUS_MAP = {'Ожидает звонка':'Ожидает обратного звонка'};
   function render() {
     const v = filtered();
-    const groups = STAGES.map((stage) => {
-      const cards = v.filter(r => (STATUS_MAP[r.status] || r.status) === stage);
-      return `<section class="stage"><header class="stage-head"><span>${stage}</span><b>${cards.length}</b></header><div class="stage-list">${cards.map(r => {
-        const c = ctrl(r); return `<article class="kanban-card ${st.sel.has(r.id)?'selected':''}" data-id="${r.id}"><div class="kanban-top"><button class="cb ${st.sel.has(r.id)?'on':''}" data-cb="${r.id}" aria-label="Выбрать">${CHECK}</button><span class="p ${PCLS[c]||'g'}">${c}</span></div><strong>${esc(r.name)}</strong><div class="kanban-issue">${esc(r.issue)}</div><div class="kanban-meta"><span>${esc(r.dept)}</span><span>${r.date}</span></div><div class="kanban-owner">${esc(r.owner)}</div></article>`;
-      }).join('') || '<div class="stage-empty">Нет обращений</div>'}</div></section>`;
-    }).join('');
+    const isProblem = r => ctrl(r) === 'Проблема';
+    const cardHTML = (r) => {
+      const c = ctrl(r);
+      return `<article class="kanban-card ${st.sel.has(r.id)?'selected':''}" data-id="${r.id}"><div class="kanban-top"><button class="cb ${st.sel.has(r.id)?'on':''}" data-cb="${r.id}" aria-label="Выбрать">${CHECK}</button><span class="p ${PCLS[c]||'o'}">${c}</span></div><strong>${esc(r.name)}</strong><div class="kanban-issue">${esc(r.issue)}</div><div class="kanban-meta"><span>${esc(r.dept)}</span><span>${r.date}</span></div><div class="kanban-owner">${esc(r.owner)}${isProblem(r)?' · '+esc(r.status):''}</div></article>`;
+    };
+    const groups = [];
+    const problems = v.filter(isProblem);
+    if (problems.length) groups.push(`<section class="stage stage-control"><header class="stage-head"><span>Требует контроля</span><b>${problems.length}</b></header><div class="stage-list">${problems.map(cardHTML).join('')}</div></section>`);
+    STAGES.forEach((stage) => {
+      const cards = v.filter(r => !isProblem(r) && (STATUS_MAP[r.status] || r.status) === stage);
+      groups.push(`<section class="stage"><header class="stage-head"><span>${stage}</span><b>${cards.length}</b></header><div class="stage-list">${cards.map(cardHTML).join('') || '<div class="stage-empty">Нет обращений</div>'}</div></section>`);
+    });
     $('#thead').innerHTML = '';
-    $('#tbody').innerHTML = `<div class="board-wrap"><button class="board-arrow prev" aria-label="Прокрутить влево\u0022 data-board-scroll="-1">‹</button><div class="kanban-board">${groups}</div><button class="board-arrow next" aria-label="Прокрутить вправо" data-board-scroll="1">›</button></div>`;
+    $('#tbody').innerHTML = `<div class="board-wrap"><button class="board-arrow prev" aria-label="Прокрутить влево" data-board-scroll="-1">‹</button><div class="kanban-board">${groups.join('')}</div><button class="board-arrow next" aria-label="Прокрутить вправо" data-board-scroll="1">›</button></div>`;
     $('#tfoot').innerHTML = `<div class="board-summary">Показано ${v.length} обращений · Выбрано ${st.sel.size}</div>`;
     $('#bFilter').classList.toggle('on', st.f.status.size + st.f.dept.size + st.f.control.size > 0);
     $('#bPeriod').classList.toggle('on', st.period !== 'all');
@@ -114,8 +131,8 @@
     const arrow = e.target.closest('[data-board-scroll]');
     if (arrow) { const board = $('#tbody').querySelector('.kanban-board'); board.scrollBy({left: Number(arrow.dataset.boardScroll) * Math.max(300, board.clientWidth * 0.78), behavior: 'smooth'}); return; }
     const cb = e.target.closest('[data-cb]');
-    if (cb) { const id = +cb.dataset.cb; st.sel.has(id) ? st.sel.delete(id) : st.sel.add(id); render(); return; }
-    const r = e.target.closest('[data-id]'); if (r) openCase(+r.dataset.id);
+    if (cb) { const id = cb.dataset.cb; st.sel.has(id) ? st.sel.delete(id) : st.sel.add(id); render(); return; }
+    const r = e.target.closest('[data-id]'); if (r) openCase(r.dataset.id);
   });
   $('#tfoot').addEventListener('click', (e) => {
     const t = e.target;
@@ -134,7 +151,7 @@
   /* фильтр */
   $('#bFilter').onclick = (e) => {
     const grp = (key, title, vals) => `<h5>${title}</h5>` + vals.map((v) => `<label><input type="checkbox" data-k="${key}" value="${v}" ${st.f[key].has(v) ? 'checked' : ''}> ${v}</label>`).join('');
-    const p = openPop(e.currentTarget, grp('status', 'Статус', ['Ожидает решения', 'В работе', 'Ожидает звонка', 'Успешно завершено', 'Неуспешно завершено']) + grp('dept', 'Подразделение', ['Техподдержка', 'Оплата', 'Подключения', 'Коммерческий отдел', 'Общая очередь']) + grp('control', 'Контроль', ['Проблема', 'Норма']) + '<div class="sep"></div><button data-reset>Сбросить фильтры</button>', { align: 'left' });
+    const p = openPop(e.currentTarget, grp('status', 'Статус', STAGES) + grp('dept', 'Подразделение', ['Техподдержка', 'Оплата', 'Подключения', 'Коммерческий отдел', 'Общая очередь']) + grp('control', 'Контроль', ['Проблема', 'Не проверено']) + '<div class="sep"></div><button data-reset>Сбросить фильтры</button>', { align: 'left' });
     p.addEventListener('change', (ev) => { const i = ev.target; if (!i.dataset.k) return; i.checked ? st.f[i.dataset.k].add(i.value) : st.f[i.dataset.k].delete(i.value); st.page = 1; render(); });
     p.addEventListener('click', (ev) => { if (ev.target.closest('[data-reset]')) { st.f = { status: new Set(), dept: new Set(), control: new Set() }; closePop(); render(); } });
   };
@@ -154,124 +171,60 @@
   $('#export').onclick = () => { const v = filtered(); csv(v, 'report'); };
   function csv(rows, name) {
     const h = ['Абонент', 'Обращение', 'Подразделение', 'Дата', 'Ответственный', 'Статус', 'Контроль'];
-    const t = [h].concat(rows.map((r) => [r.name, r.issue, r.dept, r.date, r.owner, r.status, ctrl(r)])).map((l) => l.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const t = [h].concat(rows.map((r) => [r.name, r.issue, r.dept, r.date, r.owner, r.status, ctrl(r)])).map((l) => l.map((c) => '"' + String(c).replace(/^[=+@\-\t\r]/, x=>"'"+x).replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv;charset=utf-8' })); a.download = `skynet_${name}_${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 500);
     toast(`Отчёт сохранён: ${rows.length} обращений`);
   }
 
-  /* ---------- диалог обращения ---------- */
-  const SCRIPT = {
-    'Не работает интернет': ['Здравствуйте, интернет не работает с утра.', 'Горит ли на роутере индикатор LOS?', 'Да, горит красным.', 'проверил линию — на участке найдена авария, бригада уже выехала'],
-    'Нестабильное соединение': ['Добрый день, соединение постоянно обрывается.', 'Обрывы происходят по Wi-Fi или и по кабелю тоже?', 'И по Wi-Fi, и по кабелю.', 'перезапустил порт и обновил профиль линии, обрывы должны прекратиться'],
-    'Не подключить роутер': ['Здравствуйте, не получается подключить роутер.', 'Какая модель роутера и какие индикаторы горят?', 'Роутер арендованный, горит только питание.', 'продиктовал параметры подключения (PPPoE), роутер настроен'],
-    'Изменение тарифа': ['Добрый день, хочу сменить тариф.', 'На какой тариф вы хотели бы перейти?', 'На самый быстрый, 500 Мбит/с.', 'оформил смену тарифа, новые условия действуют со следующего расчётного периода'],
-    'Отключение интернета': ['Здравствуйте, мне отключили интернет, хотя я платил.', 'Когда вы вносили платёж и каким способом?', 'Позавчера, через банковское приложение.', 'платёж найден и привязан к лицевому счёту, доступ восстановлен'],
-    'Вопрос по оплате': ['Добрый день, не понимаю, как оплатить услугу.', 'Вам удобнее оплатить картой онлайн или через банк?', 'Картой онлайн.', 'отправил ссылку на оплату и описание способов: skynet.ru/metody-oplaty'],
-    'Подключение интернета': ['Здравствуйте, хочу подключить интернет.', 'Назовите, пожалуйста, адрес подключения.', 'Улица Садовая, дом 3, квартира 9.', 'подтвердил техническую возможность и согласовал визит монтажника'],
-    'Низкая скорость': ['Добрый день, скорость намного ниже тарифа.', 'Измерение проводили по кабелю или по Wi-Fi?', 'По Wi-Fi, по кабелю не пробовал.', 'проверил линию, рекомендовал подключить кабель и сменить канал Wi-Fi'],
-  };
-  function dialogFor(r) {
-    const s = SCRIPT[r.issue] || SCRIPT['Не работает интернет']; const bad = ctrl(r) === 'Проблема'; const first = r.name.split(' ')[0];
-    const m = [
-      { who: 'ai', t: '10:02', text: 'Здравствуйте! Это голосовой ассистент SkyNet. Чем могу помочь?' },
-      { who: 'client', t: '10:02', text: s[0] },
-      { who: 'ai', t: '10:03', text: s[1] },
-      { who: 'client', t: '10:03', text: s[2] },
-    ];
-    if (bad) m.push({ who: 'ai', t: '10:04', text: 'Платёж и заявки обрабатываются до трёх рабочих дней, пожалуйста, подождите. Если ничего не изменится — позвоните позже.' });
-    else m.push({ who: 'ai', t: '10:04', text: `Подтверждаю: «${r.issue}». Передаю обращение в подразделение «${r.dept}».` });
-    if (bad) m.push({ who: 'client', t: '10:05', text: 'Мне нужно решить вопрос сегодня, соедините со специалистом.' });
-    m.push({ who: 'ai', t: '10:05', text: `Обращение передано специалисту: ${r.owner}.` });
-    if (bad) {
-      m.push({ who: 'employee', t: '10:12', text: `${first}, здравствуйте. Мне нужно, чтобы вы заново рассказали, что случилось и какой у вас адрес.` });
-      m.push({ who: 'client', t: '10:13', text: 'Я уже всё рассказывал ассистенту…' });
-      m.push({ who: 'employee', t: '10:19', text: 'Сегодня я ничем помочь не могу, попробуйте обратиться завтра.' });
-    } else {
-      m.push({ who: 'employee', t: '10:11', text: `${first}, здравствуйте! Меня зовут ${r.owner.split(' ')[0]}. Вижу, что вы уже всё рассказали ассистенту, повторять не нужно.` });
-      m.push({ who: 'employee', t: '10:16', text: `Я ${s[3]}.` });
-      if (r.status === 'Завершено') m.push({ who: 'client', t: '10:17', text: 'Спасибо, всё работает!' });
-    }
-    return m;
+  /* ---------- реальные диалоги и контроль качества ---------- */
+  const fields={technical:['symptom','devices','address','since','goal','urgency'],billing:['payment_status','goal','contract'],connection:['address','goal'],equipment:['goal'],commercial:['goal'],operator:['goal'],other:['goal']};
+  const labels={symptom:'Симптом',devices:'Устройства',address:'Адрес',since:'Когда началось',goal:'Цель',urgency:'Срочность',payment_status:'Статус платежа',contract:'Договор'};
+  const format=v=>v?new Date(v).toLocaleString('ru-RU'):'—';
+  const allReviews=()=>ROWS.flatMap(r=>(r.raw.reviews||[]).map(v=>({...v,caseName:r.name,issue:r.issue,category:r.raw.category})));
+  const ruleStatus={draft:'Черновик',active:'Активно',retired:'Снято'};
+  function reviewHTML(v){return `<div class="hi"><div class="top"><b>${v.target==='ai'?'Замечание AI':'Замечание сотруднику'}</b><small>${esc(format(v.at))}</small></div><p>${esc(v.comment)}</p><div class="meta">${esc(v.caseName||'')} · ${esc(v.issue||'')}</div></div>`;}
+  function ruleHTML(v){return `<div class="hi" data-rule="${esc(v.id)}"><div class="top"><b>${esc(labels[v.required_fact]||v.required_fact)} · ${esc(v.category)}</b><span class="tag ${v.status==='active'?'g':v.status==='retired'?'r':'y'}">${esc(ruleStatus[v.status]||v.status)}</span></div><p>${esc(v.reason)}</p><div class="meta">Создано: ${esc(format(v.created_at))}${v.test_evidence?' · Проверка: '+esc(v.test_evidence):''}${v.retire_reason?' · Снятие: '+esc(v.retire_reason):''}</div>${v.status==='draft'?'<label class="field"><span>Результат проведённой проверки</span><textarea class="evidence" placeholder="Укажите фактический результат тестирования"></textarea></label><button class="btn grn" data-activate>Активировать</button>':v.status==='active'?'<label class="field"><span>Причина снятия</span><input class="reason"></label><button class="btn sec" data-retire>Снять правило</button>':''}</div>`;}
+  const currentRow=id=>ROWS.find(r=>r.id===id);
+  async function mutate(button,fn,after){
+    if(button.disabled)return;button.disabled=true;
+    try{await fn();toast('Сохранено в Core');await refresh(true);after();}catch(e){toast(e.message);}finally{button.disabled=false;}
   }
-
-  const rem = () => Store.get('remarks', []), rul = () => Store.get('rules', []);
-  const ERR = { ai: ['Неверная информация', 'Не понял запрос клиента', 'Превышение полномочий', 'Не провёл идентификацию', 'Другое'], employee: ['Грубый или неподходящий тон', 'Неверное решение', 'Повторный опрос клиента', 'Не выполнил обязательство', 'Другое'] };
-  const today = () => new Date().toLocaleDateString('ru-RU');
-
-  function recHTML(items, kind) {
-    if (!items.length) return `<div class="note" style="margin:6px 3px">${kind === 'rem' ? 'Замечаний пока нет.' : 'Предложений по правилам пока нет.'}</div>`;
-    return items.slice().reverse().map((x) => kind === 'rem'
-      ? `<div class="hi"><div class="top"><span>${esc(x.kind)}</span><span class="tag g">Направлено</span></div><div>${esc(x.comment)}</div><div class="meta">Для: ${esc(x.employee)} · «${esc(x.issue)}», ${esc(x.client)} · ${esc(x.date)}</div></div>`
-      : `<div class="hi" data-rule="${x.id}"><div class="top"><span>${esc(x.kind)}</span><span class="tag ${x.status === 'approved' ? 'g' : x.status === 'rejected' ? 'r' : 'y'}">${{ proposed: 'На проверке', approved: 'Утверждено', rejected: 'Отклонено' }[x.status]}</span></div>
-        <textarea class="rt" rows="2" style="width:100%;margin:4px 0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;resize:vertical">${esc(x.rule)}</textarea>
-        ${x.history && x.history.length ? `<div class="rule-edit-history"><b>История изменений:</b> ${x.history.map(h => esc(h.date + ' — ' + h.rule)).join(' · ')}</div>` : `<div class="rule-edit-history">История изменений пока пустая</div>`}
-        <div class="meta">«${esc(x.issue)}», ${esc(x.client)} · ${esc(x.date)}${x.status === 'approved' ? ' · применяется к последующим разговорам' : ''}</div>
-        <div class="rule-edit-actions">${x.status !== 'proposed' ? '<button class="btn sec" data-edit-rule>Сохранить корректировку и отправить на проверку</button>' : ''}<button class="btn grn" data-ap="1">${x.status === 'proposed' ? 'Утвердить и применить' : 'Проверить и утвердить'}</button>${x.status === 'proposed' ? '<button class="btn sec" data-ap="0">Отклонить</button>' : ''}</div></div>`).join('');
-  }
-  function bindRules(root, after) {
-    root.addEventListener('click', (e) => {
-      const edit = e.target.closest('[data-edit-rule]'); if (edit) { const card = edit.closest('[data-rule]'), all = rul(), r = all.find((x) => x.id === card.dataset.rule), ta = card.querySelector('.rt'); if (!r || !ta) return; const revised = ta.value.trim(); if (!revised && !r.rule) { toast('Текст правила не может быть пустым'); return; } r.history = r.history || []; r.history.push({date: today() + ' ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}), rule: r.rule}); r.rule = revised; r.status = 'proposed'; Store.set('rules', all); toast('Корректировка сохранена и отправлена на повторную проверку'); after(); return; } const b = e.target.closest('[data-ap]'); if (!b) return; const card = b.closest('[data-rule]'); const all = rul(); const r = all.find((x) => x.id === card.dataset.rule); if (!r) return;
-      const t = card.querySelector('.rt'); if (t && t.value.trim() !== r.rule) { r.history = r.history || []; r.history.push({date: today() + ' ' + new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}), rule: r.rule}); r.rule = t.value.trim() || r.rule; }
-      r.status = b.dataset.ap === '1' ? 'approved' : 'rejected'; Store.set('rules', all);
-      toast(r.status === 'approved' ? 'Правило утверждено и добавлено в базу поведения AI' : 'Предложение отклонено'); after();
+  function bindRuleActions(m,after){
+    m.addEventListener('click',e=>{
+      const b=e.target.closest('[data-activate],[data-retire]');if(!b)return;
+      const el=b.closest('[data-rule]'),id=el.dataset.rule;
+      const activate=b.hasAttribute('data-activate'),v=el.querySelector(activate?'.evidence':'.reason').value.trim();
+      if(!v){toast('Заполните обязательное поле');return;}
+      mutate(b,()=>activate?api.activate(id,v):api.retire(id,v),after);
     });
   }
-
-  function openCase(id) {
-    const r = ROWS.find((x) => x.id === id); if (!r) return; const dlg = dialogFor(r); let tab = 'dlg'; let open = -1;
-    const marked = () => { const s = new Set(); rem().filter((x) => x.caseId === id).forEach((x) => s.add(x.msg)); rul().filter((x) => x.caseId === id).forEach((x) => s.add(x.msg)); return s; };
-    const m = openModal('', 'wide');
-    function paint() {
-      const mk = marked(), c = ctrl(r), nr = rem().filter((x) => x.caseId === id), nu = rul().filter((x) => x.caseId === id);
-      m.innerHTML = `<div class="mh"><h3>${esc(r.issue)} · ${esc(r.name)}</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div>
-        <div class="chips-row"><span class="p o">${r.dept}</span><span class="p o">${r.owner}</span><span class="p o">${r.date}</span><span class="p ${PCLS[r.status]}">${r.status}</span><span class="p ${PCLS[c]}">${c}</span></div>
-        <div class="tabs"><button data-tab="dlg" class="${tab === 'dlg' ? 'on' : ''}">Диалог</button><button data-tab="rec" class="${tab === 'rec' ? 'on' : ''}">Замечания и правила (${nr.length + nu.length})</button></div>
-        ${tab === 'dlg' ? `<div class="dlg">${dlg.map((x, i) => `<div class="dm ${x.who} ${mk.has(i) ? 'bad' : ''}"><div class="who"><span>${{ client: 'Клиент', ai: 'AI-ассистент', employee: 'Сотрудник · ' + r.owner }[x.who]} · ${x.t}</span>${x.who !== 'client' ? `<button class="flag" data-flag="${i}">${mk.has(i) ? 'Ошибка отмечена' : 'Отметить ошибку'}</button>` : ''}</div>${esc(x.text)}
-          ${open === i ? `<div class="errform"><label class="field"><span>Тип ошибки</span><select id="et">${ERR[x.who].map((o) => `<option>${o}</option>`).join('')}</select></label><label class="field"><span>Комментарий</span><textarea id="ec" rows="2" placeholder="Что именно сделано неверно"></textarea></label>
-          <div class="actions" style="margin-top:6px"><button class="btn sec" data-cancel>Отмена</button><button class="btn pri" data-save="${i}">${x.who === 'ai' ? 'Предложить правило' : 'Направить замечание'}</button></div></div>` : ''}</div>`).join('')}</div>
-          <div class="note">Ошибка сотрудника → ему направляется замечание. Ошибка AI → формируется предложение правила, которое вступает в силу после проверки и утверждения.</div>`
-        : `<div class="hist"><h5 style="font-size:12px;color:var(--muted);font-weight:500">Замечания сотруднику</h5>${recHTML(nr, 'rem')}<h5 style="font-size:12px;color:var(--muted);font-weight:500;margin-top:4px">Правила AI</h5>${recHTML(nu, 'rule')}</div>`}
-        <div class="actions"><button class="btn sec" data-close>Закрыть</button></div>`;
+  function openCase(id){
+    if(!currentRow(id))return;
+    const m=openModal('','wide');let tab='dlg',selected='',ruleReview='';
+    function paint(){
+      const r=currentRow(id);if(!r)return;const raw=r.raw;
+      const turns=[...(raw.transcript||[]),...(raw.employee_transcript||[])].sort((a,b)=>(a.at||'').localeCompare(b.at||''));
+      const reviews=(raw.reviews||[]), related=rules.filter(v=>reviews.some(x=>x.id===v.review_id));
+      m.innerHTML=`<div class="mh"><h3>${esc(r.issue)} · ${esc(r.name)}</h3><button class="xbtn" data-close>${X}</button></div><div class="chips-row"><span class="p o">${esc(r.dept)}</span><span class="p o">${esc(r.status)}</span><span class="p o">${esc(r.control)}</span></div><div class="tabs"><button data-tab="dlg" class="${tab==='dlg'?'on':''}">Диалог</button><button data-tab="rec" class="${tab==='rec'?'on':''}">Замечания и правила (${reviews.length+related.length})</button></div>`+
+      (tab==='dlg'?`<div class="dlg">${turns.map(t=>{const who=t.speaker==='assistant'?'ai':t.speaker==='employee'?'employee':'client';return `<div class="dm ${who} ${reviews.some(v=>v.turn_id===t.turn_id)?'bad':''}"><div class="who"><span>${{ai:'AI-ассистент',employee:'Сотрудник',client:'Клиент'}[who]} · ${esc(format(t.at))}</span>${who!=='client'?`<button class="flag" data-flag="${esc(t.turn_id)}">Отметить ошибку</button>`:''}</div>${esc(t.text)}${selected===t.turn_id?`<div class="errform"><label class="field"><span>Комментарий</span><textarea id="reviewComment" rows="3" maxlength="2000"></textarea></label><button class="btn pri" data-review="${esc(t.turn_id)}" data-target="${who}">Сохранить замечание</button> <button class="btn sec" data-cancel>Отмена</button></div>`:''}</div>`;}).join('')}</div>`:`<div class="hist">${reviews.map(v=>reviewHTML(v)+(v.target==='ai'?`<button class="btn sec" data-draft="${esc(v.id)}">Предложить правило</button>`:'')).join('')||'<div class="note">Замечаний пока нет</div>'}${ruleReview?`<div class="hi"><label class="field"><span>Обязательное уточнение для категории ${esc(raw.category)}</span><select id="requiredFact">${(fields[raw.category]||[]).map(f=>`<option value="${f}">${esc(labels[f])}</option>`).join('')}</select></label><label class="field"><span>Обоснование правила</span><textarea id="ruleReason" maxlength="1000"></textarea></label><button class="btn pri" data-propose>Создать черновик</button></div>`:''}<h4>Связанные правила</h4>${related.map(ruleHTML).join('')||'<div class="note">Правил пока нет</div>'}</div>`)+`<div class="actions"><button class="btn sec" data-close>Закрыть</button></div>`;
     }
-    paint();
-    m.addEventListener('click', (e) => {
-      const t = e.target;
-      if (t.closest('[data-tab]')) { tab = t.closest('[data-tab]').dataset.tab; paint(); }
-      else if (t.closest('[data-flag]')) { open = open === +t.dataset.flag ? -1 : +t.dataset.flag; paint(); }
-      else if (t.closest('[data-cancel]')) { open = -1; paint(); }
-      else if (t.closest('[data-save]')) {
-        const i = +t.closest('[data-save]').dataset.save, x = dlg[i], comment = $('#ec', m).value.trim(), kind = $('#et', m).value;
-        if (!comment) { $('#ec', m).closest('.field').classList.add('err'); toast('Добавьте комментарий'); return; }
-        const base = { id: 'x' + Date.now(), caseId: id, msg: i, client: r.name, issue: r.issue, kind, comment, quote: x.text, date: today() };
-        if (x.who === 'employee') { const a = rem(); a.push(Object.assign(base, { employee: r.owner, read: false })); Store.set('remarks', a); toast(`Замечание направлено: ${r.owner}`); }
-        else { const a = rul(); a.push(Object.assign(base, { status: 'proposed', rule: `При обращении по теме «${r.issue}» не допускать ошибку «${kind.toLowerCase()}»: ${comment}` })); Store.set('rules', a); toast('Предложение правила сформировано и ждёт утверждения'); }
-        const f = flags(); f[id] = true; Store.set('flags', f); open = -1; paint(); render();
-      }
+    m.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.tab){tab=b.dataset.tab;paint();}
+      else if(b.dataset.flag){selected=b.dataset.flag;paint();}
+      else if(b.hasAttribute('data-cancel')){selected='';paint();}
+      else if(b.dataset.review){const comment=$('#reviewComment',m).value.trim();if(!comment)return toast('Введите комментарий');mutate(b,()=>api.review(id,{target:b.dataset.target,turn_id:b.dataset.review,comment}),()=>{selected='';tab='rec';paint();});}
+      else if(b.dataset.draft){ruleReview=b.dataset.draft;paint();}
+      else if(b.hasAttribute('data-propose')){const required_fact=$('#requiredFact',m).value,reason=$('#ruleReason',m).value.trim();if(!reason||!required_fact)return toast('Заполните правило');mutate(b,()=>api.propose({category:currentRow(id).raw.category,required_fact,reason,review_id:ruleReview}),()=>{ruleReview='';paint();});}
     });
-    bindRules(m, paint);
+    bindRuleActions(m,paint);paint();
   }
-
-  /* ---------- история замечаний и правил ---------- */
-  function history(tab = 'rem') {
-    const m = openModal('', 'wide');
-    function paint() {
-      const a = rem(), b = rul();
-      m.innerHTML = `<div class="mh"><h3>История замечаний и правил AI</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div>
-        <div class="tabs"><button data-tab="rem" class="${tab === 'rem' ? 'on' : ''}">Замечания (${a.length})</button><button data-tab="rule" class="${tab === 'rule' ? 'on' : ''}">Правила AI (${b.length})</button></div>
-        <div class="hist">${tab === 'rem' ? recHTML(a, 'rem') : recHTML(b, 'rule')}</div>
-        <div class="note">Откройте обращение в таблице и отметьте ошибку в диалоге — запись появится здесь.</div><div class="actions"><button class="btn sec" data-close>Закрыть</button></div>`;
-    }
-    paint();
-    m.addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; paint(); } });
-    bindRules(m, paint);
+  function history(tab='rem'){
+    const m=openModal('','wide');
+    function paint(){const reviews=allReviews();m.innerHTML=`<div class="mh"><h3>История замечаний и правил AI</h3><button class="xbtn" data-close>${X}</button></div><div class="tabs"><button data-tab="rem" class="${tab==='rem'?'on':''}">Замечания (${reviews.length})</button><button data-tab="rule" class="${tab==='rule'?'on':''}">Правила (${rules.length})</button></div><div class="hist">${(tab==='rem'?reviews.map(reviewHTML):rules.map(ruleHTML)).join('')||'<div class="note">Нет записей</div>'}</div>`;}
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;paint();}});bindRuleActions(m,paint);paint();
   }
-
-  /* уведомления руководителя: правила на проверке */
-  App.setBell(() => {
-    const p = rul().filter((x) => x.status === 'proposed');
-    return { unread: p.length, html: '<h5>Уведомления</h5>' + (p.length ? p.map((x) => `<button class="it new" data-open-hist><b>Правило AI ждёт проверки</b>${esc(x.kind)}<br><small>«${esc(x.issue)}», ${esc(x.client)}</small></button>`).join('') : '<div class="it"><small>Нет предложений правил на проверке.</small></div>'),
-      onOpen: (pop) => pop.addEventListener('click', (e) => { if (e.target.closest('[data-open-hist]')) { App.closePop(); history('rule'); } }) };
-  });
-
+  const refreshBell=App.setBell(()=>({unread:rules.filter(v=>v.status==='draft').length,html:'<h5>Правила AI</h5><button class="it" data-open-hist>Открыть историю правил</button>',onOpen:pop=>pop.addEventListener('click',e=>{if(e.target.closest('[data-open-hist]')){closePop();history('rule');}})}));
+  await refresh(true);setInterval(()=>refresh(),3000);
   renderStats(); render();
-})();
+})().catch(e=>{console.error(e);alert("CRM: "+e.message);});

@@ -1,5 +1,5 @@
 /* Рабочее место оператора */
-(function () {
+(async function () {
   const { $, esc, Store, toast, openPop, closePop, openModal, closeModal, X, CHECK, SEARCH } = App;
   const BASE = { total: 71, new: 6, work: 15 };
   const GROUP = { new: ['new', 'waiting'], work: ['work', 'callback', 'pending'] };
@@ -9,72 +9,45 @@
   const queueAssign = (c) => { if (!c.department) c.department = deptOf(c); return c.department; };
   // Match demo avatar gender to the customer's first name (female: person1/3/5/7, male: person2/4/6/8).
   const FEMALE_NAMES = new Set(['Елена','Наталья','Ольга','Мария','Екатерина','Анна','Татьяна','Ирина','Юлия','Светлана','Дарья','Анастасия','Валерия','Людмила','Полина','Виктория','Ксения','Алиса','София','Надежда','Зоя','Мила','Арина']);
-  const avatarSrc = (c) => {
-    const first = String(c.name || c.profile?.fio || '').trim().split(/\s+/)[0];
-    const female = FEMALE_NAMES.has(first);
-    const genderPool = female ? [1,3,5,7] : [2,4,6,8];
-    const id = Math.abs(Number(c.id) || 0);
-    return `assets/avatars/person${genderPool[id % genderPool.length]}.jpg`;
-  };
+  const avatarSrc = () => 'assets/logo.png';
 
-  App.init({ title: 'Обращения', role: 'op', home: 'index.html', onHome: () => { filter = 'all'; activeStatus = 'all'; $('#q').value = ''; selId = visible()[0]?.id || convs[0]?.id || null; renderChips(); renderList(); if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer(); toast('Список обращений обновлён'); } });
+  App.init({ title: 'Обращения', role: 'op', home: 'index.html', onHome: () => { filter = 'all'; activeStatus = 'all'; queue = 'all'; $('#q').value = ''; selId = visible()[0]?.id || convs[0]?.id || null; renderChips(); renderList(); if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer(); toast('Список обращений обновлён'); } });
   $('#sIc2').innerHTML = SEARCH('#9995A9');
 
-  const storedConvs = Store.get('convs', null);
-  let convs = (Array.isArray(storedConvs) && storedConvs.length) ? storedConvs : JSON.parse(JSON.stringify(DEMO_CONVS));
-  convs.forEach((c) => {
-    const p = c.profile, topic = (p.topic || '').toLowerCase();
-    if (!p.secondaryNeed) p.secondaryNeed = topic.includes('оплат') ? 'Уточнить способ оплаты и получить подтверждение зачисления' : topic.includes('подключ') ? 'Подобрать тариф и согласовать дату монтажа' : 'Проверить стабильность линии и исключить проблему Wi-Fi';
-    if (!p.priorityLabel) p.priorityLabel = c.id === 1 || c.id === 4 ? 'Высокий' : c.id === 3 ? 'Средний' : 'Низкий';
-    if (!p.priority) p.priority = p.priorityLabel === 'Высокий' ? 'high' : p.priorityLabel === 'Низкий' ? 'low' : 'medium';
-    if (!p.urgency) p.urgency = c.id === 1 ? 'Срочно · клиент работает из дома, доступ отсутствует' : c.id === 4 ? 'Повышенная · частые обрывы связи' : 'Обычная · сроки согласовать с клиентом';
-    if (!p.advice) p.advice = topic.includes('оплат') ? 'Проверить статус транзакции, сверить лицевой счёт и при необходимости передать запрос платёжному специалисту.' : topic.includes('подключ') ? 'Проверить техническую возможность по адресу, предложить тарифы и согласовать окно подключения.' : 'Проверить диагностику линии, уточнить время возникновения проблемы и предложить следующий шаг.';
-    if (!p.contract) p.contract = p.account && p.account !== '—' ? `Договор абонента · ЛС ${p.account} · статус уточнить` : 'Договор не оформлен / требуется проверка';
-    if (!p.connection) p.connection = c.id === 3 ? 'Новое подключение · техническая возможность не подтверждена' : 'Активное подключение · состояние требует диагностики';
-    if (!c.department) c.department = deptOf(c);
-  });
-  // Expanded demo inbox: show many chats per department, deterministically generated.
-  const demoNames = ['Алексей Морозов','Наталья Белова','Сергей Павлов','Ольга Иванова','Денис Смирнов','Мария Кузнецова','Виктор Соколов','Екатерина Попова','Артём Волков','Ирина Лебедева','Максим Орлов','Анна Фёдорова','Павел Новиков','Татьяна Васильева','Роман Егоров','Юлия Михайлова','Михаил Семёнов','Дарья Петрова','Андрей Крылов','Светлана Захарова'];
-  const demoTopics = {
-    'Техподдержка':['Не работает интернет','Низкая скорость','Нестабильное соединение','Не подключается роутер'],
-    'Оплата':['Не проходит оплата','Вопрос по начислениям','Оплата не отображается','Уточнение задолженности'],
-    'Подключения':['Подключение интернета','Проверка адреса','Нужен монтаж','Срок подключения'],
-    'Коммерческий отдел':['Изменение тарифа','Подобрать тариф','Условия акции','Продление договора'],
-    'Общая очередь':['Общий вопрос','Не работает интернет','Вопрос по услугам','Уточнить информацию']
-  };
-  const demoStatus = ['new','waiting','work','callback','pending'];
-  const deptMinimum = 12;
-  DEPARTMENTS.forEach((department, di) => {
-    let existing = convs.filter(c => queueAssign(c) === department).length;
-    while (existing < deptMinimum) {
-      const n = convs.length + 1, name = demoNames[(n + di * 3) % demoNames.length], topic = demoTopics[department][existing % demoTopics[department].length];
-      const preview = topic + (department === 'Техподдержка' ? ' · нужна помощь' : department === 'Оплата' ? ' · уточнить платёж' : ' · требуется консультация');
-      const status = demoStatus[(existing + di) % demoStatus.length];
-      const urgency = status === 'callback' ? 'Повышенная · ожидается обратный звонок' : status === 'pending' ? 'Обычная · ожидает решения' : 'Стандартная · уточняется в диалоге';
-      convs.push({ id: 1000 + di * 100 + existing, name, preview, time: ['13:42','13:36','13:28','13:15','12:58','12:47'][existing % 6], status, online: false, unread: existing % 4 === 0 ? 1 : 0, badge: true, department,
-        summary: `${name.split(' ')[0]} обратился по теме «${topic.toLowerCase()}». Требуется уточнить детали и предложить следующий шаг.`, profile: { fio: name, phone: '+7 (900) 000-00-00', account: 'Демо', address: '—', service: 'Услуга абонента', contract: 'Демо-профиль', connection: 'Статус требует проверки', topic, problem: topic, clarify: 'Подробности уточнить в чате', wish: topic, secondaryNeed: 'Уточнить дополнительные пожелания', priorityLabel: existing % 5 === 0 ? 'Высокий' : 'Средний', priority: existing % 5 === 0 ? 'high' : 'medium', urgency, advice: 'Уточнить обстоятельства обращения, проверить сведения и зафиксировать дальнейший шаг.' }, msgs: [{ from: 'in', date: 'Сегодня', text: `Здравствуйте! Обращаюсь по вопросу: ${topic.toLowerCase()}.`, t: ['13:42','13:36','13:28','13:15','12:58','12:47'][existing % 6] }] });
-      existing++;
-    }
-  });
-  // Demo transcript: explicit AI turn, visually distinct from client/operator messages.
-  convs.slice(0, 4).forEach((c) => { if (!c.msgs.some(m => m.from === 'ai')) c.msgs.splice(Math.min(1, c.msgs.length), 0, { from: 'ai', text: `AI: выявлена основная потребность — ${c.profile.wish}. Приоритет: ${c.profile.priorityLabel}; причина срочности: ${c.profile.urgency}.`, t: '12:56' }); });
+  let convs = [];
+  let lastSnapshot = '';
+  let updating = false;
+  let writing = false;
+  const api = window.CoreAPI;
+  const badge = document.createElement('span');
+  badge.style.cssText = 'font-size:12px;margin-left:12px;color:#666';
+  document.querySelector('.pagehead h2').append(badge);
+  function connection(text) { badge.textContent = text; }
+  try {
+    const rows = await api.requests();
+    lastSnapshot = JSON.stringify(rows);
+    convs = rows.map(api.toConversation);
+    connection(' · Core API подключён');
+  } catch (e) {
+    connection(' · Core API недоступен');
+    toast(e.message);
+  }
   let filter = 'all';
   let queue = 'all';
   // Always start in the All statuses view, regardless of the last saved filter.
   let activeStatus = 'all';
   let selId = null;
   let sortMode = 'recent';
-  const save = () => { Store.set('convs', convs); Store.set('sel', selId); };
+  const save = () => {}; // Core is authoritative; no localStorage request writes.
   const nowT = () => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const cur = () => convs.find((c) => c.id === selId) || convs[0];
   const grp = (c, g) => GROUP[g].includes(c.status);
 
-  /* счётчики: базовые значения макета + изменения, внесённые оператором */
+  /* счётчики: только реальные данные Core, без демо-значений */
   function counts() {
-    const d = (g) => convs.filter((c) => grp(c, g)).length - DEMO_CONVS.filter((c) => GROUP[g].includes(c.status)).length;
-    const added = convs.length - DEMO_CONVS.length;
-    return { all: BASE.total + added, new: BASE.new + d('new'), work: BASE.work + d('work') };
+    return { all: convs.length, new: convs.filter(c => grp(c, 'new')).length, work: convs.filter(c => grp(c, 'work')).length };
   }
+  function deptCount(dept) { return dept === 'all' ? convs.length : convs.filter(c => queueAssign(c) === dept).length; }
 
   function renderChips() { const totalEl = $('#total'); if (totalEl) totalEl.textContent = counts().all; }
   function visible() {
@@ -82,12 +55,12 @@
     let result = convs.filter((c) => (filter === 'all' || grp(c, filter)) && (queue === 'all' || queueAssign(c) === queue) && (activeStatus === 'all' || c.status === activeStatus) &&
       (!q || (c.name + ' ' + c.preview + ' ' + c.msgs.map((m) => m.text).join(' ')).toLowerCase().includes(q)));
     if (sortMode === 'name') result.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
-    else result.sort((a,b) => (b.time || '').localeCompare(a.time || ''));
+    else result.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
     return result;
   }
   const expandedGroups = new Set();
   // Initial load: select the first chat in the default (recently sorted) All list.
-  selId = convs.find(c => c.id === 1)?.id || convs.slice().sort((a, b) => (b.time || '').localeCompare(a.time || ''))[0]?.id || null;
+  selId = visible()[0]?.id || null;
   Store.set('activeStatus', 'all');
   Store.set('sel', selId);
   // Keep the initial view on 'all' so every status is visible, with one chat selected by default.
@@ -97,7 +70,8 @@
       const count = convs.filter(c => c.status === status).length;
       return `<button class="operator-group-row status-queue-row ${activeStatus === status ? 'active' : ''}" data-status-queue="${status}" aria-current="${activeStatus === status}"><span class="group-name">${esc(STATUS[status])}</span><span class="group-count">${count}</span></button>`;
     })].join('');
-    $('#list').innerHTML = `<div class="operator-dept-rows">${statusRows}</div>`;
+    const deptRows = [`<button class="operator-group-row dept-queue-row ${queue === 'all' ? 'active' : ''}" data-dept-queue="all" aria-current="${queue === 'all'}"><span class="group-name">Все подразделения</span><span class="group-count">${deptCount('all')}</span></button>`, ...DEPARTMENTS.map((dept) => `<button class="operator-group-row dept-queue-row ${queue === dept ? 'active' : ''}" data-dept-queue="${esc(dept)}" aria-current="${queue === dept}"><span class="group-name">${esc(dept)}</span><span class="group-count">${deptCount(dept)}</span></button>`)].join('');
+    $('#list').innerHTML = `<div class="operator-dept-rows"><div class="operator-group-label">Статусы</div>${statusRows}<div class="operator-group-label">Подразделения</div>${deptRows}</div>`;
     const items = v;
     $('#chatList').innerHTML = items.map(c => `<button class="operator-chat-row ${c.id === selId ? 'selected' : ''}" data-id="${c.id}"><img class="operator-chat-avatar" src="${avatarSrc(c)}" alt="" loading="lazy"><span class="operator-chat-name">${esc(c.name)}</span><span class="operator-chat-preview">${esc(c.preview)}</span><span class="operator-chat-bottom"><span class="operator-chat-status status-tag st-${esc(c.status)}">${esc(LIST_BADGE[c.status] || STATUS[c.status])}</span><span>${esc(c.time)}</span>${c.unread ? `<b class="operator-unread">${c.unread}</b>` : ''}</span></button>`).join('') || '<div class="group-empty">Нет обращений в этой группе</div>';
     $('#chatPane').classList.toggle('chat-hidden', !selId);
@@ -113,6 +87,7 @@
   function closeChatDrawer() { $('#chatPane').classList.add('chat-hidden'); $('.workspace').classList.remove('chat-selected'); }
   function renderChat(scroll = true, fresh = false) {
     const c = cur();
+    if (!c) return;
     let last = null, body = '';
     c.msgs.forEach((m, i) => {
       if (m.date && m.date !== last) { body += `<div class="dchip ${i === 0 ? 'first' : ''}">${m.date}</div>`; last = m.date; }
@@ -122,16 +97,17 @@
       <div class="chat-head"><button class="chat-close" id="chatClose" aria-label="Закрыть диалог">×</button><img class="ava chat-person-photo" src="${avatarSrc(c)}" alt=""><span class="nm">${esc(c.name)}</span><span class="sp"></span>
         <button class="status-btn s-${c.status}" id="statusBtn" aria-haspopup="menu">${STATUS[c.status]}</button>
         <a class="link" href="#" id="openProfile">Открыть профиль</a></div>
-      <div class="ai-fixed" id="aiFixed"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">База знаний: порядок обработки</a><a href="#" data-kb="docs">Документация: сценарий решения</a></div></div></div><div class="msgs" id="msgs">${body}</div>
+      <div class="ai-fixed" id="aiFixed"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p><p>Согласие: ${esc(c.confirmation)} · Перевод: ${esc(c.handoffLabel)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">Источники и уточнения</a></div></div></div><div class="msgs" id="msgs">${body}</div>
       <div class="composer-wrap"><div class="composer">
         <button class="sq" id="attach" aria-label="Прикрепить файл">${icon('plus')}</button>
-        <input id="msgIn" placeholder="Введите сообщение…" autocomplete="off">
+        <input id="msgIn" placeholder="Записать реплику сотрудника…" autocomplete="off">
         <button class="emoji-btn" id="emoBtn" aria-label="Эмодзи">${icon('smile')}</button>
-        <button class="send" id="sendBtn">Отправить ${icon('send')}</button></div></div>
+        <button class="send" id="sendBtn">Записать ${icon('send')}</button></div></div>
       <input type="file" id="file" class="hidden">`;
     const ms = $('#msgs'); if (scroll) ms.scrollTop = ms.scrollHeight;
     const inp = $('#msgIn'), btn = $('#sendBtn');
-    const sync = () => { btn.disabled = !inp.value.trim(); }; sync();
+    const sync = () => { btn.disabled = writing || !inp.value.trim() || !['waiting','work'].includes(c.status); }; sync();
+    $('#attach').disabled = true;
     inp.addEventListener('input', sync);
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
     btn.onclick = () => { if (!inp.value.trim()) { inp.focus(); return; } send(); };
@@ -139,56 +115,93 @@
 
   function touch(c, preview) { if (preview) { c.preview = preview; } c.time = nowT(); save(); renderChips(); renderList(); }
 
-  function setStatus(c, st, note) {
-    c.status = st; c.badge = true; c.unread = 0;
-    if (note) c.msgs.push({ sys: true, text: note });
-    save(); renderChips(); renderList(); renderChat(); toast('Статус: ' + STATUS[st]);
+  async function refresh(force = false) {
+    if (updating || (writing && !force)) return;
+    updating = true;
+    try {
+      const rows = await api.requests();
+      const snapshot = JSON.stringify(rows);
+      connection(' · Core API подключён');
+      if (snapshot === lastSnapshot && !force) return;
+      if (!force && $('#msgIn')?.value.trim()) return;
+      const previous = cur();
+      const wasOpen = !$('#chatPane').classList.contains('chat-hidden');
+      lastSnapshot = snapshot;
+      convs = rows.map(api.toConversation);
+      if (!convs.some(c => c.id === selId)) selId = visible()[0]?.id || null;
+      renderChips(); renderList(); refreshBell();
+      if (!selId) closeChatDrawer();
+      else if (wasOpen && JSON.stringify(previous) !== JSON.stringify(cur())) renderChat(false);
+      else if (!previous && selId) openChatDrawer();
+    } catch (e) {
+      connection(' · Core API недоступен');
+      if (force) throw e;
+    } finally { updating = false; }
   }
-
-  function send() {
-    const c = cur(), inp = $('#msgIn'), text = inp.value.trim(); if (!text) return;
-    c.msgs.push({ from: 'out', text, t: nowT(), read: false });
-    c.unread = 0;
-    const took = c.status === 'new' || c.status === 'waiting';
-    if (took) { c.status = 'work'; c.badge = true; }
-    c.preview = text; c.time = nowT(); save();
-    renderChips(); renderList(); renderChat(true, true);
-    if (took) toast('Обращение взято в работу');
-    setTimeout(() => { c.msgs.forEach((m) => { if (m.from === 'out') m.read = true; }); save(); if (cur() === c) renderChat(false); }, 1200);
-    $('#msgIn').focus();
+  async function mutate(action, message) {
+    if (writing) return false;
+    writing = true;
+    try {
+      await action();
+      toast(message);
+      return true;
+    } catch (e) { toast(e.message); return false; }
+    finally { writing = false; try { await refresh(true); } catch (e) { toast('Не удалось обновить данные: ' + e.message); } }
+  }
+  async function setStatus(c, st, note) {
+    if (c.status === st) return;
+    await mutate(() => api.status(c.id, st, note || STATUS[st]), 'Статус: ' + STATUS[st]);
+  }
+  async function send() {
+    const c = cur(), inp = $('#msgIn'), text = inp.value.trim();
+    if (!text || writing || !c) return;
+    if (!['waiting','work'].includes(c.status)) { toast('Сначала возьмите обращение в работу'); return; }
+    $('#sendBtn').disabled = true;
+    const event = crypto.randomUUID();
+    const ok = await mutate(async () => {
+      if (c.status === 'waiting') await api.status(c.id, 'work', 'Обращение принято оператором');
+      await api.employeeTurn(c.id, text, event);
+    }, 'Реплика сохранена в Core (не отправлена клиенту)');
+    const input = $('#msgIn');
+    if (input && cur()?.id === c.id) { input.value = ok ? '' : text; input.dispatchEvent(new Event('input')); input.focus(); }
   }
 
   /* ---------- события ---------- */
   $('#q').addEventListener('input', renderList);
   $('#sortChats').addEventListener('change', (e) => { sortMode = e.target.value; renderList(); });
   $('#list').addEventListener('click', (e) => {
+    const deptRow = e.target.closest('[data-dept-queue]');
+    if (deptRow) {
+      queue = deptRow.dataset.deptQueue;
+      selId = visible()[0]?.id || null;
+      renderList();
+      if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer();
+      return;
+    }
     const statusRow = e.target.closest('[data-status-queue]'); if (!statusRow) return;
     activeStatus = statusRow.dataset.statusQueue; Store.set('activeStatus', activeStatus);
     selId = visible()[0]?.id || null;
     if (selId) { const c = cur(); c.unread = 0; save(); openChatDrawer(); renderList(); } else closeChatDrawer();
     renderList();
   });
-  $('#chatList').addEventListener('click', (e) => { const row = e.target.closest('[data-id]'); if (!row) return; selId = +row.dataset.id; cur().unread = 0; save(); renderList(); openChatDrawer(); });
+  $('#chatList').addEventListener('click', (e) => { const row = e.target.closest('[data-id]'); if (!row) return; selId = row.dataset.id; cur().unread = 0; save(); renderList(); openChatDrawer(); });
   $('#chat').addEventListener('click', (e) => {
     const c = cur();
     if (e.target.closest('#chatClose')) { closeChatDrawer(); }
     else if (e.target === $('#chatOverlay')) { closeChatDrawer(); }
-    else if (e.target.closest('[data-kb]')) { e.preventDefault(); const kind = e.target.closest('[data-kb]').dataset.kb; openModal(`<div class="mh"><h3>${kind === 'knowledge' ? 'База знаний · демо' : 'Документация · демо'}</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Рекомендуемый шаг</span><span class="v">${kind === 'knowledge' ? 'Сверить лицевой счёт, проверить начисления и статус платежа; зафиксировать результат в карточке обращения.' : 'Перед передачей в профильное подразделение собрать адрес/лицевой счёт, симптомы, время возникновения и выполненные проверки.'}</span></div><div class="note">Содержимое демонстрационное. Backend-ссылки на корпоративные документы подключаются отдельно.</div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
+    else if (e.target.closest('[data-kb]')) { e.preventDefault(); openModal(`<div class="mh"><h3>Источники и уточнения</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Открытые вопросы</span><span class="v">${esc(c.profile.clarify)}</span></div><div class="frow tall"><span class="k">Источники Core</span><span class="v">${esc(c.sources.join(' · ') || 'Источники не указаны')}</span></div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
     else if (e.target.closest('#statusBtn')) statusMenu(e.target.closest('#statusBtn'), c);
-    else if (e.target.closest('#attach')) $('#file').click();
+    else if (e.target.closest('#attach')) toast('Загрузка файлов не поддерживается Core');
     else if (e.target.closest('#emoBtn')) {
       const p = openPop($('#emoBtn'), EMOJI.map((x) => `<button type="button">${x}</button>`).join(''), { cls: 'emoji' });
       p.onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; const i = $('#msgIn'); i.value += b.textContent; i.dispatchEvent(new Event('input')); i.focus(); closePop(); };
     }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChatDrawer(); });
-  $('#chat').addEventListener('change', (e) => {
-    if (e.target.id !== 'file' || !e.target.files[0]) return;
-    const c = cur(); c.msgs.push({ from: 'out', text: '📎 ' + e.target.files[0].name, t: nowT(), read: false }); c.preview = '📎 Вложение'; c.time = nowT(); save(); renderList(); renderChat(); toast('Файл добавлен в диалог (демо: не загружается на сервер)');
-  });
-
   function statusMenu(anchor, c) {
-    const items = [['work', 'Взять в работу'], ['callback', 'Назначить обратный звонок'], ['pending', 'Ожидает решения'], null, ['done', 'Завершить успешно'], ['fail', 'Завершить неуспешно'], ['canceled', 'Отменено клиентом']];
+    const allowed = { waiting:['work','callback','canceled'], work:['callback','pending','done','fail','canceled'], callback:['work','callback','pending','canceled'], pending:['work','callback','done','fail','canceled'] }[c.status] || [];
+    const items = [['work', 'Взять в работу'], ['callback', 'Назначить обратный звонок'], ['pending', 'Ожидает решения'], ['done', 'Завершить успешно'], ['fail', 'Завершить неуспешно'], ['canceled', 'Отменено клиентом']].filter(i => allowed.includes(i[0]));
+    if (!items.length) { toast('Обращение закрыто'); return; }
     const p = openPop(anchor, '<h5>Статус обращения</h5>' + items.map((i) => i ? `<button data-s="${i[0]}" class="${c.status === i[0] ? 'cur' : ''}">${i[1]}${c.status === i[0] ? '<span class="ok">✓</span>' : ''}</button>` : '<div class="sep"></div>').join(''));
     p.onclick = (e) => {
       const b = e.target.closest('[data-s]'); if (!b) return; closePop();
@@ -202,14 +215,16 @@
   function callbackModal(c) {
     const d = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
     const m = openModal(`<div class="mh"><h3>Обратный звонок</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div>
-      <label class="field"><span>Телефон клиента</span><input value="${esc(c.profile.phone)}" id="cbPh"></label>
+      <label class="field"><span>Телефон клиента</span><input value="${esc(c.profile.phone)}" id="cbPh" readonly></label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label class="field"><span>Дата</span><input type="date" id="cbD" value="${d}"></label><label class="field"><span>Время</span><input type="time" id="cbT" value="12:00"></label></div>
       <label class="field"><span>Комментарий</span><textarea rows="2" id="cbC" placeholder="О чём напомнить при звонке"></textarea></label>
       <div class="actions"><button class="btn sec" data-close>Отмена</button><button class="btn pri" id="cbOk">Назначить</button></div>`);
-    $('#cbOk', m).onclick = () => {
+    $('#cbOk', m).onclick = async () => {
       const dd = $('#cbD', m).value, tt = $('#cbT', m).value; if (!dd || !tt) { toast('Укажите дату и время'); return; }
-      const [y, mo, da] = dd.split('-'); const com = $('#cbC', m).value.trim();
-      closeModal(); setStatus(c, 'callback', `Обратный звонок назначен на ${da}.${mo}.${y} в ${tt}` + (com ? ` · ${com}` : ''));
+      const dt = new Date(dd + 'T' + tt);
+      if (!Number.isFinite(+dt) || dt <= new Date()) { toast('Укажите дату и время в будущем'); return; }
+      const com = $('#cbC', m).value.trim() || 'Назначен обратный звонок';
+      if (await mutate(() => api.callback(c.id, dt.toISOString(), com), 'Обратный звонок сохранён')) closeModal();
     };
   }
   function resultModal(c, s) {
@@ -220,47 +235,31 @@
       <label class="field"><span>Итог</span><select id="rs">${opts.map((o) => `<option>${o}</option>`).join('')}</select></label>
       <label class="field"><span>Комментарий</span><textarea rows="3" id="rc" placeholder="Что было сделано"></textarea></label>
       <div class="actions"><button class="btn sec" data-close>Отмена</button><button class="btn ${ok ? 'grn' : 'red'}" id="rOk">${ok ? 'Завершить' : 'Зафиксировать'}</button></div>`);
-    $('#rOk', m).onclick = () => { const r = $('#rs', m).value, cm = $('#rc', m).value.trim(); closeModal(); setStatus(c, s, 'Результат: ' + r + (cm ? ' · ' + cm : '')); };
+    $('#rOk', m).onclick = async () => { const r = $('#rs', m).value, cm = $('#rc', m).value.trim(); if (await mutate(() => api.status(c.id, s, 'Результат: ' + r + (cm ? ' · ' + cm : '')), 'Результат сохранён')) closeModal(); };
   }
 
   function profile(c) {
     const p = c.profile;
+    const contractText = p.contract && p.contract !== '—' ? p.contract : 'Данные договора не указаны';
+    const connectionText = p.connection && p.connection !== '—' ? p.connection : 'Не проверено · требуется уточнение';
     const rows = [['ФИО', p.fio], ['Телефон', p.phone], ['Лицевой счёт', p.account], ['Адрес подключения', p.address], ['Услуга', p.service], ['Тема обращения', p.topic]];
     const tall = [['Суть проблемы', p.problem], ['Уточнения', p.clarify], ['Желаемый результат', p.wish]];
     openModal(`<div class="mh"><h3>Профиль абонента</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div>` +
       rows.map(([k, v]) => `<div class="frow"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join('') +
-      `<div class="frow tall"><span class="k">Договор</span><span class="v">${esc(p.contract || 'Данные договора не указаны')}</span></div><div class="frow tall"><span class="k">Состояние подключения</span><span class="v">${esc(p.connection || 'Требуется уточнение')}</span></div>` +
+      `<div class="frow tall"><span class="k">Договор</span><span class="v">${esc(contractText)}</span></div><div class="frow tall"><span class="k">Состояние подключения</span><span class="v">${esc(connectionText)}</span></div>` +
       tall.map(([k, v]) => `<div class="frow tall"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join(''), 'prof');
   }
 
-  $('#newCase').onclick = () => {
-    const m = openModal(`<div class="mh"><h3>Новое обращение</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div>
-      <label class="field" id="f1"><span>ФИО клиента</span><input id="nn" placeholder="Иванов Иван Иванович"></label>
-      <label class="field"><span>Телефон</span><input id="np" placeholder="+7 (900) 000-00-00"></label>
-      <label class="field"><span>Тема</span><select id="nt"><option>Нет подключения</option><option>Оплата</option><option>Подключение интернета</option><option>Оборудование</option><option>Смена тарифа</option><option>Другое</option></select></label>
-      <label class="field" id="f2"><span>Суть обращения</span><textarea rows="3" id="nd" placeholder="Что рассказал клиент"></textarea></label>
-      <div class="actions"><button class="btn sec" data-close>Отмена</button><button class="btn pri" id="nOk">Создать</button></div>`);
-    $('#nOk', m).onclick = () => {
-      const name = $('#nn', m).value.trim(), desc = $('#nd', m).value.trim();
-      $('#f1', m).classList.toggle('err', !name); $('#f2', m).classList.toggle('err', !desc);
-      if (!name || !desc) { toast('Заполните ФИО и суть обращения'); return; }
-      const t = $('#nt', m).value, ph = $('#np', m).value.trim() || '—';
-      const id = Math.max(...convs.map((c) => c.id)) + 1;
-      convs.unshift({ id, name, preview: desc.slice(0, 40), time: nowT(), status: 'new', online: true, unread: 0, badge: true,
-        summary: `Обращение создано оператором вручную. Тема: ${t}. ${desc}`,
-        profile: { fio: name, phone: ph, account: '—', address: '—', service: '—', topic: t, problem: desc, clarify: '—', wish: '—', secondaryNeed: 'Уточнить дополнительные пожелания', priorityLabel: 'Средний', urgency: 'Стандартная · причина уточняется', advice: 'Уточнить цель клиента и подобрать дальнейший шаг.' }, department: t === 'Оплата' ? 'Оплата' : /подключ/i.test(t) ? 'Подключения' : 'Общая очередь',
-        msgs: [{ from: 'in', date: 'Сегодня', text: desc, t: nowT() }] });
-      selId = id; filter = 'all'; $('#q').value = ''; save(); closeModal(); renderChips(); renderList(); renderChat(); toast('Обращение создано');
-    };
-  };
+  $('#newCase').disabled = true;
+  $('#newCase').title = 'В Core нет endpoint ручного создания обращений';
 
   /* уведомления: замечания руководителя */
   const refreshBell = App.setBell(() => {
-    const rem = Store.get('remarks', []);
-    const unread = rem.filter((r) => !r.read).length;
-    const html = '<h5>Уведомления</h5>' + (rem.length ? rem.slice().reverse().slice(0, 6).map((r) => `<div class="it ${r.read ? '' : 'new'}"><b>Замечание руководителя</b>${esc(r.kind)} — ${esc(r.comment)}<br><small>Обращение «${esc(r.issue)}», ${esc(r.client)} · ${esc(r.date)}</small></div>`).join('') : '<div class="it"><small>Новых уведомлений нет. Замечания руководителя появятся здесь.</small></div>');
-    return { unread, html, onOpen: () => { const all = Store.get('remarks', []); all.forEach((r) => (r.read = true)); Store.set('remarks', all); refreshBell(); } };
+    const reviews = convs.flatMap(c => c.reviews.map(r => ({...r, name:c.name})));
+    const html = '<h5>Замечания руководителя</h5>' + (reviews.length ? reviews.map(r => `<div class="it"><b>${esc(r.name)}</b><small>${r.target === 'ai' ? 'AI-ассистент' : 'сотрудник'}</small>${esc(r.comment)}</div>`).join('') : '<div class="it">Нет замечаний</div>');
+    return { unread: reviews.length, html, onOpen: () => {} };
   });
+  setInterval(() => refresh(), 3000);
 
   renderChips(); renderList(); if (!selId && visible().length) selId = visible()[0].id; if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer();
-})();
+})().catch(e => { console.error(e); alert('CRM: ' + e.message); });
