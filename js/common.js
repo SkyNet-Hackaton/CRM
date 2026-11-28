@@ -64,6 +64,7 @@
   const X = '<svg class="ic" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg>';
   const CHECK = '<svg class="ic" width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1.5 4.5l3 3 6-6.2" stroke="#1C1D22" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const SEARCH = (c) => `<svg class="ic" width="17" height="17" viewBox="0 0 17 17" fill="none"><circle cx="7.5" cy="7.5" r="6.75" stroke="${c}" stroke-width="1.5"/><path d="M12.5 12.5l3.5 3.5" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+  const USER = '<svg class="ic" width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="6.3" r="3.1" stroke="#4C6B33" stroke-width="1.5"/><path d="M3.4 15.3c0-2.9 2.5-4.6 5.6-4.6s5.6 1.7 5.6 4.6" stroke="#4C6B33" stroke-width="1.5" stroke-linecap="round"/></svg>';
 
   /* ---------- каркас ---------- */
   const NAV_OPERATOR = [ { id: 'chat', cy: 156, tip: 'Обращения', active: true } ];
@@ -89,7 +90,7 @@
     $('#top').innerHTML = `<h1>${cfg.title}</h1><div class="right">
       <div class="select ${cfg.role === 'mgr' ? 'mgr' : ''}" id="roleSelect"><button class="select-btn" aria-haspopup="listbox"><span class="lbl">${cfg.role === 'mgr' ? 'Руководитель' : 'Оператор'}</span>${icon('chev')}</button></div>
       <button class="bell" id="bell" aria-label="Уведомления">${icon('bell')}<i class="dot hidden"></i></button>
-      <button class="avatar" id="ava" aria-label="Профиль"></button></div>`;
+      <button class="avatar" id="ava" aria-label="Профиль">${USER}</button></div>`;
     $('#roleSelect .select-btn').onclick = (e) => {
       const p = openPop(e.currentTarget, ['Оператор|index.html', 'Руководитель|manager.html'].map((s) => { const [n, h] = s.split('|'); const cur = (cfg.role === 'mgr') === (n === 'Руководитель'); return `<button data-h="${h}" class="${cur ? 'cur' : ''}">${n}${cur ? '<span class="ok">✓</span>' : ''}</button>`; }).join(''));
       p.onclick = (ev) => { const b = ev.target.closest('[data-h]'); if (b) location.href = b.dataset.h; };

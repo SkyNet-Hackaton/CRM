@@ -47,7 +47,9 @@ svg.ic{display:block;flex:none;overflow:visible}
 .bell{width:32px;height:32px;margin-left:14px;margin-right:14px;display:grid;place-items:center;border-radius:8px;position:relative;transition:background .15s}
 .bell:hover{background:#1d1d1d}
 .bell .dot{position:absolute;right:5px;top:4px;width:8px;height:8px;border-radius:4px;background:var(--green);border:1.5px solid #000}
-.avatar{width:32px;height:32px;border-radius:8px;background:var(--green-soft);transition:filter .15s}
+.avatar{width:32px;height:32px;border-radius:8px;background:var(--green-soft);transition:filter .15s;display:grid;place-items:center}
+.avatar .ic{width:18px;height:18px}
+.avatar .ic path{stroke:#4C6B33}
 button.avatar:hover{filter:brightness(.93)}
 .crumbs{height:24px;background:#000;position:relative;display:flex;align-items:center;padding-left:22px;font-size:12px;color:#fff;gap:11px}
 .crumbs::before{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:#7C7C7C}
