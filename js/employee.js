@@ -9,7 +9,15 @@
   const queueAssign = (c) => { if (!c.department) c.department = deptOf(c); return c.department; };
   // Match demo avatar gender to the customer's first name (female: person1/3/5/7, male: person2/4/6/8).
   const FEMALE_NAMES = new Set(['Елена','Наталья','Ольга','Мария','Екатерина','Анна','Татьяна','Ирина','Юлия','Светлана','Дарья','Анастасия','Валерия','Людмила','Полина','Виктория','Ксения','Алиса','София','Надежда','Зоя','Мила','Арина']);
-  const avatarSrc = () => 'assets/logo.png';
+  const avatarSrc = (c) => {
+    const first = String(c?.name || c?.profile?.fio || '').trim().split(/\s+/)[0];
+    const female = FEMALE_NAMES.has(first);
+    const genderPool = female ? [1, 3, 5, 7] : [2, 4, 6, 8];
+    const raw = String(c?.id || c?.name || '');
+    let h = 0;
+    for (let i = 0; i < raw.length; i += 1) h = (h * 31 + raw.charCodeAt(i)) >>> 0;
+    return `assets/avatars/person${genderPool[h % genderPool.length]}.jpg`;
+  };
 
   App.init({ title: 'Обращения', role: 'op', home: 'index.html', onHome: () => { filter = 'all'; activeStatus = 'all'; queue = 'all'; $('#q').value = ''; selId = visible()[0]?.id || convs[0]?.id || null; renderChips(); renderList(); if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer(); toast('Список обращений обновлён'); } });
   $('#sIc2').innerHTML = SEARCH('#9995A9');
@@ -21,7 +29,8 @@
   const api = window.CoreAPI;
   const badge = document.createElement('span');
   badge.style.cssText = 'font-size:12px;margin-left:12px;color:#666';
-  document.querySelector('.pagehead h2').append(badge);
+  const headTitle = document.querySelector('.pagehead h2') || document.querySelector('.topbar h1');
+  if (headTitle) headTitle.append(badge);
   function connection(text) { badge.textContent = text; }
   try {
     const rows = await api.requests();
@@ -71,7 +80,7 @@
       return `<button class="operator-group-row status-queue-row ${activeStatus === status ? 'active' : ''}" data-status-queue="${status}" aria-current="${activeStatus === status}"><span class="group-name">${esc(STATUS[status])}</span><span class="group-count">${count}</span></button>`;
     })].join('');
     const deptRows = [`<button class="operator-group-row dept-queue-row ${queue === 'all' ? 'active' : ''}" data-dept-queue="all" aria-current="${queue === 'all'}"><span class="group-name">Все подразделения</span><span class="group-count">${deptCount('all')}</span></button>`, ...DEPARTMENTS.map((dept) => `<button class="operator-group-row dept-queue-row ${queue === dept ? 'active' : ''}" data-dept-queue="${esc(dept)}" aria-current="${queue === dept}"><span class="group-name">${esc(dept)}</span><span class="group-count">${deptCount(dept)}</span></button>`)].join('');
-    $('#list').innerHTML = `<div class="operator-dept-rows"><div class="operator-group-label">Статусы</div>${statusRows}<div class="operator-group-label">Подразделения</div>${deptRows}</div>`;
+    $('#list').innerHTML = `<div class="operator-dept-rows">${statusRows}<div class="operator-group-label">Подразделения</div>${deptRows}</div>`;
     const items = v;
     $('#chatList').innerHTML = items.map(c => `<button class="operator-chat-row ${c.id === selId ? 'selected' : ''}" data-id="${c.id}"><img class="operator-chat-avatar" src="${avatarSrc(c)}" alt="" loading="lazy"><span class="operator-chat-name">${esc(c.name)}</span><span class="operator-chat-preview">${esc(c.preview)}</span><span class="operator-chat-bottom"><span class="operator-chat-status status-tag st-${esc(c.status)}">${esc(LIST_BADGE[c.status] || STATUS[c.status])}</span><span>${esc(c.time)}</span>${c.unread ? `<b class="operator-unread">${c.unread}</b>` : ''}</span></button>`).join('') || '<div class="group-empty">Нет обращений в этой группе</div>';
     $('#chatPane').classList.toggle('chat-hidden', !selId);
@@ -97,7 +106,7 @@
       <div class="chat-head"><button class="chat-close" id="chatClose" aria-label="Закрыть диалог">×</button><img class="ava chat-person-photo" src="${avatarSrc(c)}" alt=""><span class="nm">${esc(c.name)}</span><span class="sp"></span>
         <button class="status-btn s-${c.status}" id="statusBtn" aria-haspopup="menu">${STATUS[c.status]}</button>
         <a class="link" href="#" id="openProfile">Открыть профиль</a></div>
-      <div class="ai-fixed" id="aiFixed"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p><p>Согласие: ${esc(c.confirmation)} · Перевод: ${esc(c.handoffLabel)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">Источники и уточнения</a></div></div></div><div class="msgs" id="msgs">${body}</div>
+      <div class="ai-collapsible" id="aiAccordion"><button class="ai-toggle" id="aiToggle" aria-expanded="false"><span class="ai-label"><span class="ai-badge">AI</span><span>ИИ сводка</span></span><span class="ai-chevron-wrap"><span class="ai-chevron"></span></span></button><div class="ai-expanded hidden" id="aiExpanded"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p><p>Согласие: ${esc(c.confirmation)} · Перевод: ${esc(c.handoffLabel)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">Источники и уточнения</a></div></div></div></div><div class="msgs" id="msgs">${body}</div>
       <div class="composer-wrap"><div class="composer">
         <button class="sq" id="attach" aria-label="Прикрепить файл">${icon('plus')}</button>
         <input id="msgIn" placeholder="Записать реплику сотрудника…" autocomplete="off">
@@ -105,8 +114,15 @@
         <button class="send" id="sendBtn">Записать ${icon('send')}</button></div></div>
       <input type="file" id="file" class="hidden">`;
     const aiToggle = $('#aiToggle'), aiExpanded = $('#aiExpanded'), msgsEl = $('#msgs');
-    aiToggle.onclick = () => { const open = aiExpanded.classList.toggle('hidden') === false; aiToggle.setAttribute('aria-expanded', String(open)); aiToggle.classList.toggle('expanded', open); msgsEl.classList.toggle('hidden', open); };
-    const ms = $('#msgs'); if (scroll) ms.scrollTop = ms.scrollHeight;
+    if (aiToggle && aiExpanded && msgsEl) {
+      aiToggle.onclick = () => {
+        const open = aiExpanded.classList.toggle('hidden') === false;
+        aiToggle.setAttribute('aria-expanded', String(open));
+        aiToggle.classList.toggle('expanded', open);
+        msgsEl.classList.toggle('hidden', open);
+      };
+    }
+    const ms = $('#msgs'); if (ms && scroll) ms.scrollTop = ms.scrollHeight;
     const inp = $('#msgIn'), btn = $('#sendBtn');
     const sync = () => { btn.disabled = writing || !inp.value.trim() || !['waiting','work'].includes(c.status); }; sync();
     $('#attach').disabled = true;
@@ -252,8 +268,11 @@
       tall.map(([k, v]) => `<div class="frow tall"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join(''), 'prof');
   }
 
-  $('#newCase').disabled = true;
-  $('#newCase').title = 'В Core нет endpoint ручного создания обращений';
+  const newCaseBtn = $('#newCase');
+  if (newCaseBtn) {
+    newCaseBtn.disabled = true;
+    newCaseBtn.title = 'В Core нет endpoint ручного создания обращений';
+  }
 
   /* уведомления: замечания руководителя */
   const refreshBell = App.setBell(() => {
