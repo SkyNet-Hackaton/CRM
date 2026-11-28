@@ -491,3 +491,149 @@ body{background:var(--page);color:var(--ink);min-width:0}
 .board-arrow:hover{background:#F9FAFB;border-color:#CBD5E1}
 @media(max-width:900px){.kanban-board{grid-template-columns:none!important;display:flex!important}.stage{flex-basis:280px}}
 @media(max-width:560px){.kanban-board{grid-template-columns:none!important;display:flex!important;overflow-x:auto!important;overflow-y:hidden!important}.stage{flex:0 0 270px;min-width:270px}.stage-list{max-height:620px!important;overflow-y:auto!important}.board-arrow{flex-basis:30px;width:30px}}
+
+/* Operator tickets: same horizontal kanban board pattern as manager */
+.operator-board-wrap{width:100%;height:100%;min-height:0;align-items:center}
+.operator-board{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin;gap:12px;flex:1;min-width:0;padding:10px 0!important;scroll-behavior:smooth}
+.op-stage{flex:0 0 280px;min-width:280px;max-width:320px;height:100%;min-height:360px}
+.op-stage .stage-list{max-height:calc(100vh - 260px);overflow-y:auto}
+.op-card{min-height:132px;gap:7px}
+.op-card.selected{border-color:#9CCB6B;background:#F5FAEF}
+.op-card strong{font-size:13px}
+.op-card .kanban-issue{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.op-card .kanban-meta{font-size:11px;gap:8px}
+@media(max-width:900px){.operator-board{display:flex!important;overflow-x:auto!important}.op-stage{flex:0 0 270px;min-width:270px}}
+@media(max-width:560px){.operator-board-wrap{gap:4px}.op-stage{flex:0 0 260px;min-width:260px}.op-stage .stage-list{max-height:calc(100vh - 240px)}}
+/* Operator page: stage board is the primary full-width view; chat opens on demand. */
+.workspace:has(.operator-board-wrap){display:block!important;min-width:0!important}
+.contacts:has(.operator-board-wrap){width:100%!important;max-width:none!important;min-width:0!important}
+.operator-board-wrap{width:100%;height:calc(100vh - 220px)!important;min-height:460px!important}
+.operator-board{height:100%;align-items:stretch!important}
+.op-stage{flex:0 0 clamp(250px,24vw,330px)!important;min-width:250px!important;max-width:330px!important;height:100%!important;min-height:0!important}
+.op-stage .stage-list{max-height:calc(100vh - 285px)!important}
+.chat-overlay{position:fixed;inset:0;z-index:1000;background:rgba(31,41,55,.28);display:flex;justify-content:flex-end;visibility:hidden;opacity:0;transition:opacity .18s ease,visibility .18s;}
+.chat-overlay.open{visibility:visible;opacity:1}
+.chat-drawer{width:min(720px,96vw);height:100vh;max-height:100vh;background:#fff;box-shadow:-12px 0 40px rgba(17,24,39,.12);transform:translateX(100%);transition:transform .22s ease;display:flex!important;flex-direction:column;min-width:0;overflow:hidden}
+.chat-overlay.open .chat-drawer{transform:translateX(0)}
+.chat-close{border:1px solid #e5e7eb;background:#fff;border-radius:9px;width:34px;height:34px;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;margin-right:8px;color:#374151}
+.chat-drawer .chat-head{display:flex;align-items:center;gap:10px;padding:14px 18px;flex-shrink:0}
+.chat-drawer .msgs{flex:1;min-height:0;overflow:auto}
+@media(max-width:700px){.operator-board-wrap{height:calc(100vh - 190px)!important}.op-stage{flex-basis:270px!important}.chat-drawer{width:100vw}.op-stage .stage-list{max-height:calc(100vh - 255px)!important}}
+/* Operator inbox redesign: department rows expand into chat lists; chat opens only on chat selection. */
+.operator-groups-list{display:flex;flex-direction:column;gap:8px;padding:8px 12px 16px;overflow:auto;min-height:0}
+.operator-group{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden;flex:none}
+.operator-group-row{width:100%;display:flex;align-items:center;gap:10px;padding:13px 14px;background:#fff;text-align:left;cursor:pointer;color:var(--ink);min-height:48px}
+.operator-group-row:hover{background:#FAFCF8}
+.group-chevron{width:18px;text-align:center;color:var(--green-dark);font-size:18px;line-height:1;flex:none}
+.group-name{font-size:14px;font-weight:600;flex:1;min-width:0}
+.group-count{font-size:12px;color:var(--muted);background:#F3F4F6;border-radius:999px;padding:3px 8px;flex:none}
+.operator-group-chats{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:4px 8px 8px;gap:4px;background:#FAFBFC}
+.operator-chat-row{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:10px 11px;border:1px solid transparent;border-radius:8px;background:#fff;cursor:pointer;min-width:0;width:100%;color:var(--ink)}
+.operator-chat-row:hover{border-color:#D9E8CC;background:#FBFDF9}
+.operator-chat-row.selected{border-color:#C8DDB2;background:#EEF6E8}
+.operator-chat-name{font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.operator-chat-preview{font-size:12px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.operator-chat-bottom{display:flex;align-items:center;gap:8px;width:100%;font-size:11px;color:var(--muted)}
+.operator-chat-status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.operator-unread{background:#DCECCF;color:#31591B;border-radius:20px;padding:2px 6px;font-weight:600}
+.group-empty{padding:12px;text-align:center;color:var(--muted);font-size:12px}
+/* Prevent AI summary heading/content from shifting or escaping its card */
+.summary{height:auto!important;min-height:76px;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;padding:14px 18px!important;overflow:visible!important}
+.summary h4{margin:0!important;padding:0!important;line-height:1.35!important;flex:none}
+.summary p{margin:0!important;line-height:1.5!important;overflow-wrap:anywhere;word-break:normal;white-space:normal;max-width:100%}
+.ai-insights,.employee-advice{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+@media(max-width:560px){.operator-groups-list{padding:6px}.operator-group-row{padding:12px 10px}.operator-chat-row{padding:10px}}
+/* Operator UI: department rows -> multi-chat list -> inline chat panel */
+.workspace.operator-three-pane{display:grid!important;grid-template-columns:230px minmax(290px,360px) minmax(0,1fr)!important;gap:12px!important;margin:0 16px 24px!important;height:calc(100vh - 205px)!important;min-height:520px!important;}
+.workspace.operator-three-pane .contacts.operator-departments{width:auto!important;max-width:none!important;min-width:0!important;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;overflow:hidden;}
+.operator-departments .head{padding:16px!important;flex:0 0 auto}.operator-departments .ttl{color:var(--ink)!important;margin:0!important;height:auto!important;font-size:16px!important}
+.operator-group-placeholder{overflow:auto;min-height:0;flex:1;padding:8px}
+.operator-dept-rows{display:flex;flex-direction:column;gap:8px}
+.operator-departments .operator-group-row{border:1px solid var(--line);border-radius:10px;min-height:50px;padding:12px 10px;background:#fff;}
+.operator-departments .operator-group-row.active{background:#F0F8E5;border-color:#C6DDB2}
+.operator-chatlist-pane{border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.operator-chatlist-head{padding:14px 14px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px;flex:none}
+.operator-chatlist-head h3{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+.operator-chatlist-head .search{width:100%;margin:0}
+#chatList{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding:10px}
+#chatList .operator-chat-row{border:1px solid var(--line);padding:12px;gap:7px;flex:none;}
+#chatList .operator-chat-row.selected{border-color:#A8CF83;background:#F2F8EB}
+.operator-chat-bottom{font-size:12px!important}
+.operator-chat-pane{border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0;overflow:hidden;display:flex;flex-direction:column;}
+.operator-chat-pane .chat-inline{display:flex!important;position:static!important;width:100%!important;height:100%!important;max-height:none!important;min-width:0!important;transform:none!important;box-shadow:none!important;flex-direction:column;overflow:hidden;background:#fff}
+.operator-chat-pane .chat-head{flex-wrap:wrap;gap:8px;padding:12px 14px!important;border-bottom:1px solid var(--line)}
+.operator-chat-pane .msgs{min-height:0;flex:1;overflow:auto;padding:12px!important}
+.operator-chat-pane .summary{border-radius:12px!important;margin-bottom:12px!important}
+.operator-chat-pane .composer-wrap{flex:none}
+.operator-chat-pane.chat-hidden{display:none!important}
+.workspace.operator-three-pane.chat-selected{grid-template-columns:220px 320px minmax(0,1fr)!important}
+@media(max-width:980px){.workspace.operator-three-pane{grid-template-columns:210px minmax(270px,320px) minmax(360px,1fr)!important;overflow-x:auto}.operator-chat-pane{min-width:360px}}
+@media(max-width:700px){.workspace.operator-three-pane{height:auto!important;min-height:calc(100vh - 150px)!important;grid-template-columns:180px minmax(260px,1fr)!important;overflow:visible}.operator-chat-pane{grid-column:1/-1;min-height:520px}.operator-departments{min-height:420px}}
+.workspace.operator-three-pane #chips,.workspace.operator-three-pane .dept-queues{display:none!important}
+/* Latest operator department list: plain table-like rows, no chevrons or card outlines */
+.workspace.operator-three-pane .operator-dept-rows{gap:0!important;border-top:1px solid var(--line);}
+.workspace.operator-three-pane .operator-group-row{border:0!important;border-radius:0!important;background:transparent!important;min-height:48px;padding:12px 14px!important;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;}
+.workspace.operator-three-pane .operator-group-row:hover{background:#F8FAF7!important;}
+.workspace.operator-three-pane .operator-group-row.active{background:#F0F8E5!important;box-shadow:inset 3px 0 0 #7FC220;}
+.workspace.operator-three-pane .operator-group-row .group-chevron{display:none!important;}
+.workspace.operator-three-pane .operator-group-row .group-name{font-size:14px;font-weight:500;}
+.workspace.operator-three-pane .operator-group-row .group-count{margin-left:auto;background:#EEF0F2;color:#5F6873;border-radius:20px;padding:4px 9px;font-size:12px;}
+/* Populate inbox with multiple demo rows and open a chat by default */
+.workspace.operator-three-pane #chatList{gap:0!important;padding:0 10px 10px!important;}
+.workspace.operator-three-pane #chatList .operator-chat-row{border:0!important;border-radius:0!important;border-bottom:1px solid #E5E7EB!important;background:white!important;padding:13px 10px!important;}
+.workspace.operator-three-pane #chatList .operator-chat-row.selected{background:#F0F8E5!important;border-left:3px solid #7FC220!important;}
+.workspace.operator-three-pane #chatList .operator-chat-row:hover{background:#F8FAF7!important;}
+/* 2026-11-28 operator chat: keep AI guidance fixed; scroll only transcript */
+.workspace.operator-three-pane .operator-group-row .group-count{display:none!important}
+.operator-chat-pane .chat-inline{min-height:0!important}
+.operator-chat-pane .ai-fixed{flex:0 0 auto;max-height:48%;overflow:auto;padding:10px 12px;border-bottom:1px solid var(--line);background:#fff;scrollbar-width:thin}
+.operator-chat-pane .ai-fixed .summary{margin:0 0 8px!important}
+.operator-chat-pane .ai-fixed .ai-insights,.operator-chat-pane .ai-fixed .employee-advice{margin:0 0 8px!important}
+.operator-chat-pane .ai-fixed .employee-advice{padding:12px 14px!important}
+.operator-chat-pane .msgs#msgs{flex:1 1 0!important;min-height:120px!important;overflow-y:auto!important;overflow-x:hidden!important;padding:12px!important;display:flex;flex-direction:column}
+.operator-chat-pane .composer-wrap{flex:0 0 auto!important}
+.operator-chat-pane .operator-chat-status{flex:initial!important;background:#F1F3F5;border-radius:6px;padding:3px 7px;color:#58616B!important;font-size:11px!important;white-space:nowrap}
+
+/* 2026-11-28: Expand AI section fully; make the overall page taller and transcript spacious */
+.workspace.operator-three-pane{height:auto!important;min-height:1180px!important;align-items:stretch!important;}
+.workspace.operator-three-pane .operator-chat-pane{min-height:1180px!important;height:auto!important;overflow:visible!important;}
+.workspace.operator-three-pane .operator-chat-pane .chat-inline{height:auto!important;min-height:1180px!important;overflow:visible!important;}
+.workspace.operator-three-pane .operator-chat-pane .ai-fixed{max-height:none!important;height:auto!important;overflow:visible!important;flex:0 0 auto!important;}
+.workspace.operator-three-pane .operator-chat-pane .msgs#msgs{min-height:560px!important;height:560px!important;flex:1 0 560px!important;overflow-y:auto!important;}
+.workspace.operator-three-pane .operator-chat-pane .composer-wrap{flex:0 0 auto!important;min-height:90px!important;}
+@media(max-width:700px){
+ .workspace.operator-three-pane{min-height:unset!important;height:auto!important;}
+ .workspace.operator-three-pane .operator-chat-pane{min-height:1100px!important;height:auto!important;}
+ .workspace.operator-three-pane .operator-chat-pane .chat-inline{min-height:1100px!important;}
+ .workspace.operator-three-pane .operator-chat-pane .msgs#msgs{height:520px!important;min-height:520px!important;flex-basis:520px!important;}
+}
+/* Chat list status filter dropdown */
+.chat-status-filter{width:100%;height:40px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:0 12px;font:inherit;font-size:13px;outline:none;}
+.chat-status-filter:focus{border-color:#A8CF83;box-shadow:0 0 0 2px rgba(127,194,32,.12)}
+
+/* Operator list: clear visible status labels and no department totals */
+.workspace.operator-three-pane .operator-departments .ttl .count,
+.workspace.operator-three-pane .operator-departments .ttl .badge,
+.workspace.operator-three-pane .operator-departments .head .count,
+.workspace.operator-three-pane .operator-departments .head .badge,
+.workspace.operator-three-pane .operator-departments .group-count{display:none!important}
+.status-filter-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:500}
+.status-filter-label .chat-status-filter{flex:1;min-width:0}
+#chatList .operator-chat-status.status-tag{display:inline-flex;align-items:center;max-width:100%;width:max-content;flex:0 1 auto;padding:3px 8px;border-radius:999px;font-size:11px;line-height:1.25;font-weight:500;white-space:nowrap;overflow:visible}
+#chatList .operator-chat-status.st-new{background:#EFF6FF;color:#1D4ED8}
+#chatList .operator-chat-status.st-waiting{background:#FFF7ED;color:#C2410C}
+#chatList .operator-chat-status.st-work{background:#F0F8E5;color:#3F6F12}
+#chatList .operator-chat-status.st-callback{background:#F5F3FF;color:#6D28D9}
+#chatList .operator-chat-status.st-pending{background:#FEF3C7;color:#92400E}
+#chatList .operator-chat-status.st-done{background:#DCFCE7;color:#166534}
+#chatList .operator-chat-status.st-fail{background:#FEE2E2;color:#B91C1C}
+#chatList .operator-chat-status.st-canceled{background:#F3F4F6;color:#4B5563}
+/* Operator inbox: left rail is status-based navigation, not departments */
+.workspace.operator-three-pane .status-queue-row{justify-content:space-between;padding:13px 14px;min-height:48px;font-weight:500;}
+.workspace.operator-three-pane .status-queue-row .group-count{display:inline-flex!important;min-width:22px;justify-content:center;margin-left:auto;background:#EEF0F2;color:#5F6873;border-radius:16px;padding:3px 8px;font-size:12px;}
+.workspace.operator-three-pane .status-queue-row.active{background:#F0F8E5!important;box-shadow:inset 3px 0 0 #7FC220;}
+
+/* 2026-11-28: match chat list height to full chat panel; scroll list independently */
+.workspace.operator-three-pane .operator-chatlist-pane{height:1100px!important;min-height:1100px!important;max-height:1100px!important;align-self:start!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;}
+.workspace.operator-three-pane #chatList{flex:1 1 auto!important;height:0!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;}
+@media(max-width:700px){.workspace.operator-three-pane .operator-chatlist-pane{height:1100px!important;min-height:1100px!important;max-height:1100px!important}}

@@ -8,10 +8,11 @@
   const deptOf = (c) => c.department || (c.profile.topic === 'Оплата' ? 'Оплата' : /подключ|новое/i.test(c.profile.topic) ? 'Подключения' : /тариф/i.test(c.profile.topic) ? 'Коммерческий отдел' : /роутер|оборуд/i.test(c.profile.topic) ? 'Техподдержка' : 'Общая очередь');
   const queueAssign = (c) => { if (!c.department) c.department = deptOf(c); return c.department; };
 
-  App.init({ title: 'Обращения', role: 'op', home: 'index.html', onHome: () => { filter = 'all'; $('#q').value = ''; render(); toast('Список обращений обновлён'); } });
-  $('#sIc').innerHTML = SEARCH('#9995A9');
+  App.init({ title: 'Обращения', role: 'op', home: 'index.html', onHome: () => { filter = 'all'; activeStatus = 'all'; $('#q').value = ''; selId = visible()[0]?.id || convs[0]?.id || null; renderChips(); renderList(); if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer(); toast('Список обращений обновлён'); } });
+  $('#sIc2').innerHTML = SEARCH('#9995A9');
 
-  let convs = Store.get('convs', null) || JSON.parse(JSON.stringify(DEMO_CONVS));
+  const storedConvs = Store.get('convs', null);
+  let convs = (Array.isArray(storedConvs) && storedConvs.length) ? storedConvs : JSON.parse(JSON.stringify(DEMO_CONVS));
   convs.forEach((c) => {
     const p = c.profile, topic = (p.topic || '').toLowerCase();
     if (!p.secondaryNeed) p.secondaryNeed = topic.includes('оплат') ? 'Уточнить способ оплаты и получить подтверждение зачисления' : topic.includes('подключ') ? 'Подобрать тариф и согласовать дату монтажа' : 'Проверить стабильность линии и исключить проблему Wi-Fi';
@@ -23,11 +24,37 @@
     if (!p.connection) p.connection = c.id === 3 ? 'Новое подключение · техническая возможность не подтверждена' : 'Активное подключение · состояние требует диагностики';
     if (!c.department) c.department = deptOf(c);
   });
+  // Expanded demo inbox: show many chats per department, deterministically generated.
+  const demoNames = ['Алексей Морозов','Наталья Белова','Сергей Павлов','Ольга Иванова','Денис Смирнов','Мария Кузнецова','Виктор Соколов','Екатерина Попова','Артём Волков','Ирина Лебедева','Максим Орлов','Анна Фёдорова','Павел Новиков','Татьяна Васильева','Роман Егоров','Юлия Михайлова','Михаил Семёнов','Дарья Петрова','Андрей Крылов','Светлана Захарова'];
+  const demoTopics = {
+    'Техподдержка':['Не работает интернет','Низкая скорость','Нестабильное соединение','Не подключается роутер'],
+    'Оплата':['Не проходит оплата','Вопрос по начислениям','Оплата не отображается','Уточнение задолженности'],
+    'Подключения':['Подключение интернета','Проверка адреса','Нужен монтаж','Срок подключения'],
+    'Коммерческий отдел':['Изменение тарифа','Подобрать тариф','Условия акции','Продление договора'],
+    'Общая очередь':['Общий вопрос','Не работает интернет','Вопрос по услугам','Уточнить информацию']
+  };
+  const demoStatus = ['new','waiting','work','callback','pending'];
+  const deptMinimum = 12;
+  DEPARTMENTS.forEach((department, di) => {
+    let existing = convs.filter(c => queueAssign(c) === department).length;
+    while (existing < deptMinimum) {
+      const n = convs.length + 1, name = demoNames[(n + di * 3) % demoNames.length], topic = demoTopics[department][existing % demoTopics[department].length];
+      const preview = topic + (department === 'Техподдержка' ? ' · нужна помощь' : department === 'Оплата' ? ' · уточнить платёж' : ' · требуется консультация');
+      const status = demoStatus[(existing + di) % demoStatus.length];
+      const urgency = status === 'callback' ? 'Повышенная · ожидается обратный звонок' : status === 'pending' ? 'Обычная · ожидает решения' : 'Стандартная · уточняется в диалоге';
+      convs.push({ id: 1000 + di * 100 + existing, name, preview, time: ['13:42','13:36','13:28','13:15','12:58','12:47'][existing % 6], status, online: false, unread: existing % 4 === 0 ? 1 : 0, badge: true, department,
+        summary: `${name.split(' ')[0]} обратился по теме «${topic.toLowerCase()}». Требуется уточнить детали и предложить следующий шаг.`, profile: { fio: name, phone: '+7 (900) 000-00-00', account: 'Демо', address: '—', service: 'Услуга абонента', contract: 'Демо-профиль', connection: 'Статус требует проверки', topic, problem: topic, clarify: 'Подробности уточнить в чате', wish: topic, secondaryNeed: 'Уточнить дополнительные пожелания', priorityLabel: existing % 5 === 0 ? 'Высокий' : 'Средний', priority: existing % 5 === 0 ? 'high' : 'medium', urgency, advice: 'Уточнить обстоятельства обращения, проверить сведения и зафиксировать дальнейший шаг.' }, msgs: [{ from: 'in', date: 'Сегодня', text: `Здравствуйте! Обращаюсь по вопросу: ${topic.toLowerCase()}.`, t: ['13:42','13:36','13:28','13:15','12:58','12:47'][existing % 6] }] });
+      existing++;
+    }
+  });
   // Demo transcript: explicit AI turn, visually distinct from client/operator messages.
   convs.slice(0, 4).forEach((c) => { if (!c.msgs.some(m => m.from === 'ai')) c.msgs.splice(Math.min(1, c.msgs.length), 0, { from: 'ai', text: `AI: выявлена основная потребность — ${c.profile.wish}. Приоритет: ${c.profile.priorityLabel}; причина срочности: ${c.profile.urgency}.`, t: '12:56' }); });
-  let selId = Store.get('sel', 1);
   let filter = 'all';
   let queue = 'all';
+  // Always start in the All statuses view, regardless of the last saved filter.
+  let activeStatus = 'all';
+  let selId = null;
+  let sortMode = 'recent';
   const save = () => { Store.set('convs', convs); Store.set('sel', selId); };
   const nowT = () => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const cur = () => convs.find((c) => c.id === selId) || convs[0];
@@ -40,25 +67,32 @@
     return { all: BASE.total + added, new: BASE.new + d('new'), work: BASE.work + d('work') };
   }
 
-  function renderChips() {
-    const n = counts(); $('#total').textContent = n.all;
-    $('#chips').innerHTML = [['all', 'Все'], ['new', 'Новое'], ['work', 'В работе']].map(([k, l]) =>
-      `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}" aria-pressed="${filter === k}"><span>${l}</span><span class="n">${n[k]}</span></button>`).join('');
-    let qwrap = $('#queues'); if (!qwrap) { qwrap = document.createElement('div'); qwrap.id = 'queues'; qwrap.className = 'dept-queues'; $('#chips').after(qwrap); }
-    qwrap.innerHTML = ['all', ...DEPARTMENTS].map((d) => `<button class="queue-chip ${queue === d ? 'on' : ''}" data-queue="${d}">${d === 'all' ? 'Все подразделения' : d}</button>`).join('');
-  }
+  function renderChips() { const totalEl = $('#total'); if (totalEl) totalEl.textContent = counts().all; }
   function visible() {
     const q = $('#q').value.trim().toLowerCase();
-    return convs.filter((c) => (filter === 'all' || grp(c, filter)) && (queue === 'all' || queueAssign(c) === queue) &&
+    let result = convs.filter((c) => (filter === 'all' || grp(c, filter)) && (queue === 'all' || queueAssign(c) === queue) && (activeStatus === 'all' || c.status === activeStatus) &&
       (!q || (c.name + ' ' + c.preview + ' ' + c.msgs.map((m) => m.text).join(' ')).toLowerCase().includes(q)));
+    if (sortMode === 'name') result.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
+    else result.sort((a,b) => (b.time || '').localeCompare(a.time || ''));
+    return result;
   }
+  const expandedGroups = new Set();
+  // Initial load: select the first chat in the default (recently sorted) All list.
+  selId = convs.find(c => c.id === 1)?.id || convs.slice().sort((a, b) => (b.time || '').localeCompare(a.time || ''))[0]?.id || null;
+  Store.set('activeStatus', 'all');
+  Store.set('sel', selId);
+  // Keep the initial view on 'all' so every status is visible, with one chat selected by default.
   function renderList() {
     const v = visible();
-    $('#list').innerHTML = v.length ? v.map((c) => {
-      const right = c.unread ? `<span class="cnt">${c.unread}</span>` : (c.badge ? `<span class="pill">${LIST_BADGE[c.status]}</span>` : '');
-      return `<button class="row ${c.id === selId ? 'sel' : ''}" data-id="${c.id}"><span class="ava"><i class="${c.online ? 'on' : ''}"><b></b></i></span>
-        <span class="info"><span class="l1"><span class="nm">${esc(c.name)}</span>${right}</span><span class="l2"><span class="pv">${esc(c.preview)}</span><span class="tm">${c.time}</span></span></span></button>`;
-    }).join('') : '<div class="empty">Ничего не найдено</div>';
+    const statusRows = [`<button class="operator-group-row status-queue-row ${activeStatus === 'all' ? 'active' : ''}" data-status-queue="all" aria-current="${activeStatus === 'all'}"><span class="group-name">Все</span><span class="group-count">${convs.length}</span></button>`, ...Object.keys(STATUS).map((status) => {
+      const count = convs.filter(c => c.status === status).length;
+      return `<button class="operator-group-row status-queue-row ${activeStatus === status ? 'active' : ''}" data-status-queue="${status}" aria-current="${activeStatus === status}"><span class="group-name">${esc(STATUS[status])}</span><span class="group-count">${count}</span></button>`;
+    })].join('');
+    $('#list').innerHTML = `<div class="operator-dept-rows">${statusRows}</div>`;
+    const items = v;
+    $('#chatList').innerHTML = items.map(c => `<button class="operator-chat-row ${c.id === selId ? 'selected' : ''}" data-id="${c.id}"><span class="operator-chat-name">${esc(c.name)}</span><span class="operator-chat-preview">${esc(c.preview)}</span><span class="operator-chat-bottom"><span class="operator-chat-status status-tag st-${esc(c.status)}">${esc(LIST_BADGE[c.status] || STATUS[c.status])}</span><span>${esc(c.time)}</span>${c.unread ? `<b class="operator-unread">${c.unread}</b>` : ''}</span></button>`).join('') || '<div class="group-empty">Нет обращений в этой группе</div>';
+    $('#chatPane').classList.toggle('chat-hidden', !selId);
+    const workspace = $('.workspace'); if (workspace) workspace.classList.toggle('chat-selected', !!selId);
   }
 
   function msgHTML(m, fresh) {
@@ -66,6 +100,8 @@
     const w = m.w ? `style="width:${m.w}px"` : '';
     return `<div class="msg ${m.from} ${fresh ? 'fresh' : ''}"><div class="role-label">${m.from === 'in' ? 'Клиент' : m.from === 'ai' ? 'AI-ассистент' : 'Сотрудник'}</div><div class="bubble" ${w}>${esc(m.text)}</div><div class="t">${m.t}${m.from === 'out' ? `<span class="tick">${m.read ? CHECK : ''}</span>` : ''}</div></div>`;
   }
+  function openChatDrawer() { $('#chatPane').classList.remove('chat-hidden'); $('.workspace').classList.add('chat-selected'); renderChat(true); }
+  function closeChatDrawer() { $('#chatPane').classList.add('chat-hidden'); $('.workspace').classList.remove('chat-selected'); }
   function renderChat(scroll = true, fresh = false) {
     const c = cur();
     let last = null, body = '';
@@ -74,10 +110,10 @@
       body += msgHTML(m, fresh && i === c.msgs.length - 1);
     });
     $('#chat').innerHTML = `
-      <div class="chat-head"><span class="ava"></span><span class="nm">${esc(c.name)}</span><span class="sp"></span>
+      <div class="chat-head"><button class="chat-close" id="chatClose" aria-label="Закрыть диалог">×</button><span class="ava"></span><span class="nm">${esc(c.name)}</span><span class="sp"></span>
         <button class="status-btn s-${c.status}" id="statusBtn" aria-haspopup="menu">${STATUS[c.status]}</button>
         <a class="link" href="#" id="openProfile">Открыть профиль</a></div>
-      <div class="msgs" id="msgs"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">База знаний: порядок обработки</a><a href="#" data-kb="docs">Документация: сценарий решения</a></div></div>${body}</div>
+      <div class="ai-fixed" id="aiFixed"><div class="summary"><h4>Краткое резюме AI</h4><p>${esc(c.summary)}</p></div><div class="ai-insights"><h4>Структурированная информация AI</h4><div class="ins-row"><b>Основная потребность</b><span>${esc(c.profile.wish || c.preview)}</span></div><div class="ins-row"><b>Второстепенная потребность</b><span>${esc(c.profile.secondaryNeed || 'Уточнить дополнительные пожелания')}</span></div><div class="ins-row"><b>Приоритет</b><span class="priority ${c.profile.priority || 'medium'}">${esc(c.profile.priorityLabel || 'Средний')}</span></div><div class="ins-row"><b>Срочность и причина</b><span>${esc(c.profile.urgency || 'Стандартная · причина уточняется')}</span></div></div><div class="employee-advice"><h4>Рекомендации сотруднику</h4><p>${esc(c.profile.advice || 'Подтвердить проблему, сверить сведения договора и предложить следующий шаг.')}</p><div class="kb-links"><a href="#" data-kb="knowledge">База знаний: порядок обработки</a><a href="#" data-kb="docs">Документация: сценарий решения</a></div></div></div><div class="msgs" id="msgs">${body}</div>
       <div class="composer-wrap"><div class="composer">
         <button class="sq" id="attach" aria-label="Прикрепить файл">${icon('plus')}</button>
         <input id="msgIn" placeholder="Введите сообщение…" autocomplete="off">
@@ -114,17 +150,21 @@
   }
 
   /* ---------- события ---------- */
-  $('#chips').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; renderChips(); renderList(); });
-  $('#list').parentElement.addEventListener('click', (e) => { const b = e.target.closest('[data-queue]'); if (!b) return; queue = b.dataset.queue; renderChips(); renderList(); });
   $('#q').addEventListener('input', renderList);
+  $('#sortChats').addEventListener('change', (e) => { sortMode = e.target.value; renderList(); });
   $('#list').addEventListener('click', (e) => {
-    const r = e.target.closest('[data-id]'); if (!r) return;
-    selId = +r.dataset.id; const c = cur(); c.unread = 0; save(); renderList(); renderChat();
+    const statusRow = e.target.closest('[data-status-queue]'); if (!statusRow) return;
+    activeStatus = statusRow.dataset.statusQueue; Store.set('activeStatus', activeStatus);
+    selId = visible()[0]?.id || null;
+    if (selId) { const c = cur(); c.unread = 0; save(); openChatDrawer(); renderList(); } else closeChatDrawer();
+    renderList();
   });
-
+  $('#chatList').addEventListener('click', (e) => { const row = e.target.closest('[data-id]'); if (!row) return; selId = +row.dataset.id; cur().unread = 0; save(); renderList(); openChatDrawer(); });
   $('#chat').addEventListener('click', (e) => {
     const c = cur();
-    if (e.target.closest('[data-kb]')) { e.preventDefault(); const kind = e.target.closest('[data-kb]').dataset.kb; openModal(`<div class="mh"><h3>${kind === 'knowledge' ? 'База знаний · демо' : 'Документация · демо'}</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Рекомендуемый шаг</span><span class="v">${kind === 'knowledge' ? 'Сверить лицевой счёт, проверить начисления и статус платежа; зафиксировать результат в карточке обращения.' : 'Перед передачей в профильное подразделение собрать адрес/лицевой счёт, симптомы, время возникновения и выполненные проверки.'}</span></div><div class="note">Содержимое демонстрационное. Backend-ссылки на корпоративные документы подключаются отдельно.</div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
+    if (e.target.closest('#chatClose')) { closeChatDrawer(); }
+    else if (e.target === $('#chatOverlay')) { closeChatDrawer(); }
+    else if (e.target.closest('[data-kb]')) { e.preventDefault(); const kind = e.target.closest('[data-kb]').dataset.kb; openModal(`<div class="mh"><h3>${kind === 'knowledge' ? 'База знаний · демо' : 'Документация · демо'}</h3><button class="xbtn" data-close aria-label="Закрыть">${X}</button></div><div class="frow tall"><span class="k">Рекомендуемый шаг</span><span class="v">${kind === 'knowledge' ? 'Сверить лицевой счёт, проверить начисления и статус платежа; зафиксировать результат в карточке обращения.' : 'Перед передачей в профильное подразделение собрать адрес/лицевой счёт, симптомы, время возникновения и выполненные проверки.'}</span></div><div class="note">Содержимое демонстрационное. Backend-ссылки на корпоративные документы подключаются отдельно.</div>`, 'prof'); } else if (e.target.closest('#openProfile')) { e.preventDefault(); profile(c); }
     else if (e.target.closest('#statusBtn')) statusMenu(e.target.closest('#statusBtn'), c);
     else if (e.target.closest('#attach')) $('#file').click();
     else if (e.target.closest('#emoBtn')) {
@@ -132,6 +172,7 @@
       p.onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; const i = $('#msgIn'); i.value += b.textContent; i.dispatchEvent(new Event('input')); i.focus(); closePop(); };
     }
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChatDrawer(); });
   $('#chat').addEventListener('change', (e) => {
     if (e.target.id !== 'file' || !e.target.files[0]) return;
     const c = cur(); c.msgs.push({ from: 'out', text: '📎 ' + e.target.files[0].name, t: nowT(), read: false }); c.preview = '📎 Вложение'; c.time = nowT(); save(); renderList(); renderChat(); toast('Файл добавлен в диалог (демо: не загружается на сервер)');
@@ -212,5 +253,5 @@
     return { unread, html, onOpen: () => { const all = Store.get('remarks', []); all.forEach((r) => (r.read = true)); Store.set('remarks', all); refreshBell(); } };
   });
 
-  renderChips(); renderList(); renderChat();
+  renderChips(); renderList(); if (!selId && visible().length) selId = visible()[0].id; if (selId) { openChatDrawer(); renderChat(); } else closeChatDrawer();
 })();

@@ -3,7 +3,7 @@ window.STATUS = {
   new: 'Новое обращение', waiting: 'Ожидает сотрудника', work: 'В работе', callback: 'Ожидает обратного звонка',
   pending: 'Ожидает решения', done: 'Успешно завершено', fail: 'Неуспешно завершено', canceled: 'Отменено клиентом',
 };
-window.LIST_BADGE = { new: 'Новое', waiting: 'Ожидает сотрудника', work: 'В работе', callback: 'Ждёт звонка', pending: 'Ожидает решения', done: 'Завершено', fail: 'Неуспешно', canceled: 'Отменено' };
+window.LIST_BADGE = { new: 'Новое', waiting: 'Ожидает сотрудника', work: 'В работе', callback: 'Ожидает обратного звонка', pending: 'Ожидает решения', done: 'Успешно завершено', fail: 'Неуспешно завершено', canceled: 'Отменено клиентом' };
 
 window.DEMO_CONVS = [
   { id: 1, name: 'Елена Соколова', preview: 'Нет интернета после оплаты', time: '12:55', status: 'new', online: true, unread: 0, badge: true,
