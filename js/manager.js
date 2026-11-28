@@ -11,7 +11,7 @@
   let ROWS = [], rules = [], snapshot = '', busy = false, stats = null;
   const rowOf = r => {
     const c=api.toConversation(r);
-    return {id:r.id,name:c.name,issue:r.summary||c.preview,dept:c.department,date:new Date(r.created_at).toLocaleDateString('ru-RU'),created:r.created_at,owner:'Не назначен',status:STATUS[c.status],control:r.status==='failed'||(r.reviews||[]).length?'Проблема':'Не проверено',raw:r};
+    return {id:r.id,name:c.name,issue:c.summary||c.preview,dept:c.department,date:new Date(r.created_at).toLocaleDateString('ru-RU'),created:r.created_at,owner:'Не назначен',status:STATUS[c.status],control:r.status==='failed'||(r.reviews||[]).length?'Проблема':'Не проверено',raw:r};
   };
   async function refresh(force=false) {
     if(busy){if(!force)return;while(busy)await new Promise(resolve=>setTimeout(resolve,50));}

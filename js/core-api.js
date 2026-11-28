@@ -16,10 +16,20 @@
     return data;
   }
   const path = id => '/v1/crm/requests/' + encodeURIComponent(id);
+  // Core repeats the category before the facts ("техническая проблема — проблема: ...").
+  // Show the facts only: the category is already visible as the topic/status.
+  function cleanSummary(raw, label) {
+    let text = String(raw || '').trim();
+    if (label && text.toLowerCase().startsWith(label.toLowerCase())) {
+      text = text.slice(label.length).replace(/^\s*—\s*/, '').trim();
+    }
+    if (!text) return label || 'Обращение';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
   function toConversation(r) {
     const f = r.facts || {}, customer = r.customer || {}, contract = r.contract || {};
     const fact = key => f[key]?.value;
-    const summary = r.summary || categories[r.category] || 'Обращение';
+    const summary = cleanSummary(r.summary || categories[r.category], categories[r.category]);
     const knownName = customer.full_name || customer.name || customer.fio;
     const name = knownName || 'Неидентифицированный абонент · ' + r.id.slice(0,8);
     const msgs = [...(r.transcript||[]), ...(r.employee_transcript||[])].map(t=>({from:t.speaker==='assistant'?'ai':t.speaker==='client'?'in':'out',text:toText(t.text),t:time(t.at),date:date(t.at),read:false,at:t.at}));
