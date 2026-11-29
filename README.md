@@ -32,6 +32,16 @@ cd ~/skynet-crm-integration
 python3 serve_crm.py --port 8080
 ```
 
+### Браузерный голосовой канал /call
+
+`phone_call.py` (из репозитория Integration) — это тот же сервер CRM-статики и
+прокси `serve_crm.py` плюс страница голосового разговора
+<http://127.0.0.1:8080/call>: распознавание речи браузера (Chrome/Edge, ru-RU),
+озвучка ответов через ElevenLabs по ключу `OPENROUTER_API_KEY` из окружения.
+Это учебный браузерный канал, не SIP-телефония; Asterisk-канал описан в
+`Voice/README.md`. Быстрый запуск всего стека с /call — в
+[Integration README, «Быстрый старт без Docker»](https://github.com/SkyNet-Hackaton/Integration).
+
 `serve_crm.py` слушает только loopback, отдаёт статику и проксирует разрешённые
 `/v1/*` запросы в Core same-origin. Открывать `index.html` как файл нельзя:
 браузер не сможет обратиться к `/v1/crm/...`.
